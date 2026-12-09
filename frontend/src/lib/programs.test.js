@@ -4,6 +4,8 @@ import { parsePlan, mergePlan } from './plan-share.js'
 import { EXIDX, registerCustom } from './exercises.js'
 import { modeOf, repRangeOf } from './history.js'
 import { policyFor } from './progression.js'
+import { applyLayout } from './week.js'
+import { coachSignals } from './coach.js'
 
 const fresh = () => ({ routines: [], week: {}, customEx: [] })
 
@@ -90,5 +92,67 @@ describe('V-Taper & Knee Rebuild', () => {
     const forearm = e => EXIDX[e.id]?.bp === 'lower arms' || /reverse curl|hammer/.test(EXIDX[e.id]?.n || '') || e.id === 'vt-hang'
     const forearmDays = scheduled.filter(r => r.ex.some(forearm))
     expect(forearmDays.length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('PPL + Upper/Lower · Knee-Safe', () => {
+  const prog = PROGRAMS.find(p => p.name === 'PPL + Upper/Lower · Knee-Safe')
+  const byId = id => prog.routines.find(r => r.id === id)
+  const nameOf = e => EXIDX[e.id]?.n || prog.customEx.find(c => c.id === e.id).n
+
+  it('runs Push, Pull and Lower in both weeks, so the core lifts keep one progression', () => {
+    const core = Object.values(prog.weeks[3])
+    expect(core).toHaveLength(3)
+    core.forEach(id => expect(Object.values(prog.weeks[5])).toContain(id))
+    expect(Object.keys(prog.weeks[5])).toHaveLength(5)
+  })
+
+  it('starts on its 3-day week and schedules no Sunday in either', () => {
+    expect(prog.week).toEqual(prog.weeks[3])
+    Object.values(prog.weeks).forEach(w => {
+      expect(w[0]).toBeUndefined()
+      Object.values(w).forEach(id => expect(byId(id)).toBeTruthy())
+    })
+  })
+
+  // Heavy legs wait for the knee's return tests (in the note).
+  it('keeps squats, lunges and leg press off every day', () => {
+    prog.routines.forEach(r => r.ex.forEach(e => expect(nameOf(e)).not.toMatch(/squat(?! hold)|lunge|leg press|step-up/i)))
+  })
+
+  // Longer rest keeps more reps in every set: no lift on a training day rests under 2 minutes.
+  it('gives every lift its own rest of at least 2 minutes', () => {
+    prog.routines.filter(r => r.id !== 'pk-knee').forEach(r => r.ex.forEach((e, i) => {
+      const leadsSuperset = e.sg && r.ex[i + 1]?.sg === e.sg   // the pair rests once, after its second
+      const knee = e.mode === 'time' || e.id === 'pk-tib'      // the knee block's holds rest a minute
+      if (e.min != null || leadsSuperset || knee) return
+      expect(e.rest).toBeGreaterThanOrEqual(120)
+    }))
+  })
+
+  it('imports with both weeks and switches between them', () => {
+    const s = fresh()
+    mergePlan(s, parsePlan(prog), { schedule: true })
+    expect(s.weekMode).toBe('3')
+    expect(Object.keys(s.week)).toEqual(['1', '3', '5'])
+    const pull = s.week[3]
+    expect(applyLayout(s, '5')).toBe(true)
+    expect(Object.keys(s.week)).toEqual(['1', '2', '3', '4', '5'])
+    expect(s.week[2]).toBe(pull)       // the same Pull routine, not a copy
+    expect(s.weekMode).toBe('5')
+    applyLayout(s, '3')
+    expect(s.week[3]).toBe(pull)
+  })
+
+  // The reason the layouts exist: on a 3-day week the coach must not count Tue/Thu as skipped.
+  it('lets the coach count only the days of the week picked', () => {
+    const s = fresh()
+    mergePlan(s, parsePlan(prog), { schedule: true })
+    // Mon 2026-12-07 .. Sun 2026-12-13: trained Mon, Wed, Fri; checked on Saturday
+    s.workouts = ['2026-12-07', '2026-12-09', '2026-12-11'].map(d => ({ d, entries: [] }))
+    const sat = new Date('2026-12-12T18:00:00')
+    expect(coachSignals(s, sat).missed).toBe(0)
+    applyLayout(s, '5')
+    expect(coachSignals(s, sat).missed).toBe(2)
   })
 })

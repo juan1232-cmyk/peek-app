@@ -100,6 +100,12 @@ writes to `localStorage`, and (if signed in) debounces a `PUT /api/data` 1.5s la
 edit never gets silently overwritten by a stale server copy. `useUI.js` is the separate,
 non-persisted store for sheet/modal/toast state.
 
+**A week can have layouts; rest can be per exercise.** A program with `weeks` (e.g. 3- and
+5-day) lands as `S.weekLayouts`, and the Plan screen's switch copies one into `S.week` via
+`applyLayout` (`lib/week.js`) — everything else, the coach's missed-day count included, still
+reads `S.week` alone, so a 3-day week's empty days are rest, not skips. An exercise's `rest`
+(seconds) overrides `S.restSec`; a superset rests for the longest of its members (`lib/rest.js`).
+
 **Backend has no framework, no database.** `api/server.js` hand-rolls HTTP routing over
 `node:http`, does WebAuthn via `@simplewebauthn/server`, and stores everything as JSON files
 under `DATA_DIR`: `db.json` (users + public passkey credentials), `state-<uid>.json` per user,

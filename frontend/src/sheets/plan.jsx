@@ -5,6 +5,7 @@ import { useState, useRef } from 'react'
 import { useStore } from '../store/useStore.js'
 import { todayISO, exCount, DAYN, fmtDate } from '../lib/format.js'
 import { effectiveRoutineId } from '../lib/history.js'
+import { assignDay } from '../lib/week.js'
 import { t } from '../lib/i18n.js'
 import { nav } from '../lib/nav.js'
 import { starterRoutines } from '../lib/starter.js'
@@ -138,7 +139,7 @@ export const dayOverrideSheet = iso => ui().openSheet(close => <DayOverride iso=
 
 function DayAssign({ day, close }) {
   const st = useStore(s => s.S)
-  const set = v => { update(s => { if (v) s.week[day] = v; else delete s.week[day] }); close() }
+  const set = v => { update(s => assignDay(s, day, v)); close() }
   return <>
     <h3>{t(DAYN[day])}</h3>
     <div className="list">

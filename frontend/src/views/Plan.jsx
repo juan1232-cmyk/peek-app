@@ -4,9 +4,9 @@ import { DAYN, uid, exCount } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { dayAssignSheet, loadStarterPlan, planToolsSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button } from '../components/ui.jsx'
+import { Button, Segmented } from '../components/ui.jsx'
 import { exOr } from '../lib/exercises.js'
-import { WEEK_ORDER, daysOnRoutine, previewList } from '../lib/week.js'
+import { WEEK_ORDER, daysOnRoutine, previewList, applyLayout } from '../lib/week.js'
 
 // Home already shows the week as dots (what you did, what is planned). So here the routines
 // are the page — what is in each and which days it is on — and the week is only the quiet
@@ -64,6 +64,12 @@ export default function Plan() {
       <div className="list">{S.routines.map(routineCard)}</div>
     </div><div>
       <h4 className="sec">{t('Week schedule')}</h4>
+      {/* A program with more than one week (3 or 5 days) switches here, whenever the week
+          ahead looks different; the coach then only counts the days of the week picked. */}
+      {S.weekLayouts && Object.keys(S.weekLayouts).length > 1 && <div style={{ marginBottom: 10 }}>
+        <Segmented className="seg-range" value={S.weekMode || ''} onChange={v => update(s => { applyLayout(s, v) })}
+          options={Object.keys(S.weekLayouts).map(k => ({ value: k, label: t('{0} days', k) }))} />
+      </div>}
       <div className="pl-sched" data-tour="plan-main">{WEEK_ORDER.map(scheduleRow)}</div>
     </div></div> : <div data-tour="plan-main">
       <div className="empty"><div className="ico"><Icon name="clipboard" /></div>{t('No routines yet.')}<br />{t('Create one or load the starter plan.')}</div>
