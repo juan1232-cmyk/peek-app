@@ -15,9 +15,10 @@ function ex(id, sets, lo, hi, o = {}) {
   if (o.side) e.side = true
   if (o.rir != null) e.rir = o.rir
   if (o.sg) e.sg = o.sg
+  if (o.rest) e.rest = o.rest
   return e
 }
-const hold = (id, sets, sec, o = {}) => ({ id, sets, mode: 'time', sec, prog: o.prog || 'time', ...(o.sg ? { sg: o.sg } : {}) })
+const hold = (id, sets, sec, o = {}) => ({ id, sets, mode: 'time', sec, prog: o.prog || 'time', ...(o.sg ? { sg: o.sg } : {}), ...(o.rest ? { rest: o.rest } : {}) })
 const cardio = (id, min, speed) => ({ id, sets: 1, min, speed })
 
 const UPPER_A = 'vt-upper-a', LEGS_R1 = 'vt-legs-r1', UPPER_B = 'vt-upper-b', LEGS_R2 = 'vt-legs-r2', PUMP = 'vt-pump'
@@ -122,4 +123,92 @@ const VTAPER_KNEE = {
   ]
 }
 
-export const PROGRAMS = [VTAPER_KNEE]
+// Rest per lift, in seconds (lib/rest.js): the day's first compound gets the most, isolation the least.
+const R_FIRST = 210, R_COMPOUND = 180, R_MACHINE = 150, R_ISO = 120, R_HOLD = 60
+
+const PUSH = 'pk-push', PULL = 'pk-pull', LOWER = 'pk-lower', KNEE = 'pk-knee', UPPER = 'pk-upper'
+
+// Hypertrophy push/pull/lower that runs every week, plus Upper and a knee & mobility day when
+// the week has room for five. Two week layouts instead of two programs, so the core three keep
+// one progression whichever week it is. Legs stay off heavy lifts (squats, lunges, leg press)
+// after a patellar dislocation until the return tests in the note pass; light loads near
+// failure build muscle about as well as heavy ones, so leg day is still a growth day.
+const PPL_UL_KNEE = {
+  opengym_plan: 1,
+  name: 'PPL + Upper/Lower · Knee-Safe',
+  note: [
+    'Switch between 3 and 5 days on the Plan screen, whenever the week ahead looks different. 3 days: Push, Pull, Lower. 5 days adds Upper and Knee & Mobility.',
+    'Weeks 1–2: stop every set with 3 reps left while you find your weights. After that, compounds stop 1–2 reps short, isolation goes to failure.',
+    'Rest is set per exercise: 3:30 on the first compound, 2–3 min on the rest, 2 min on isolation. Lower each rep over 2–3 s.',
+    'Knee: it tracks over your 2nd–3rd toe, never caves in. Pain up to 3/10 that settles overnight is fine; a shifting kneecap or next-day swelling is not.',
+    'Heavy legs come back once: no swelling for 2 weeks, the injured leg does 80% of the other on single-leg extensions, and 3 × 15 box squats and 10 slow step-downs are pain-free.'
+  ].join('\n'),
+  week: { 1: PUSH, 3: PULL, 5: LOWER },
+  weeks: {
+    3: { 1: PUSH, 3: PULL, 5: LOWER },
+    5: { 1: PUSH, 2: PULL, 3: KNEE, 4: LOWER, 5: UPPER }
+  },
+  // Same names and body parts as the V-Taper program's, so importing both reuses one of each.
+  customEx: [
+    { id: 'pk-spanish', n: 'Spanish squat hold', bp: 'upper legs', desc: 'Heavy band anchored behind both knees, shins vertical, sit back to a pain-free depth and hold.' },
+    { id: 'pk-tib', n: 'Tibialis raise', bp: 'lower legs', desc: 'Back against a wall, heels about a foot out. Pull your toes up as high as they go, lower slowly.' },
+    { id: 'pk-backwalk', n: 'Backward incline walk', bp: 'cardio', desc: 'Treadmill on a slight incline, walking backwards at an easy pace, holding the rails.' },
+    { id: 'pk-hang', n: 'Dead hang', bp: 'lower arms', desc: 'Hang from a pull-up bar, shoulders active, as long as your grip holds.' },
+    { id: 'pk-sl-ext', n: 'Single-leg leg extension', bp: 'upper legs', desc: 'Leg extension machine, injured leg only, slow both ways. Logged apart from the two-leg version so each keeps its own weights.' },
+    { id: 'pk-couch', n: 'Couch stretch', bp: 'upper legs', desc: 'Back knee on a pad against a wall or bench, shin up it, front foot planted. Squeeze the glute of the back leg. Alternate sides set by set.' }
+  ],
+  routines: [
+    { id: PUSH, name: 'Push · Chest, Shoulders, Triceps', prog: 'double', ex: [
+      ex('0314', 3, 6, 10, { rir: 1, rest: R_FIRST }),   // incline dumbbell press
+      ex('0596', 3, 8, 12, { rir: 1, rest: R_ISO }),     // pec fly (machine)
+      ex('0405', 3, 8, 12, { rir: 1, rest: R_COMPOUND }), // seated dumbbell shoulder press
+      ex('0178', 4, 12, 20, { rest: R_ISO }),            // cable lateral raise
+      ex('0188', 2, 12, 15, { rest: R_ISO }),            // cable fly
+      ex('0201', 3, 10, 15, { rest: R_ISO }),            // triceps pushdown
+      ex('0194', 2, 10, 15, { rest: R_ISO })             // overhead cable triceps extension
+    ] },
+    { id: PULL, name: 'Pull · Back, Rear Delts, Biceps', prog: 'double', ex: [
+      ex('0652', 3, 5, 10, { bw: true, rest: R_FIRST }), // pull-up
+      ex('0606', 3, 8, 12, { rir: 1, rest: R_COMPOUND }), // t-bar row
+      ex('2330', 3, 10, 15, { rest: R_MACHINE }),        // lat pulldown
+      ex('0861', 3, 10, 12, { rir: 1, rest: R_MACHINE }), // seated cable row
+      ex('0225', 3, 12, 20, { rest: R_ISO }),            // cable reverse fly (rear delts)
+      ex('0318', 3, 10, 15, { rest: R_ISO }),            // incline dumbbell curl
+      ex('1628', 2, 10, 15, { rest: R_ISO })             // spider curl
+    ] },
+    { id: LOWER, name: 'Lower · Knee-Safe', prog: 'double', ex: [
+      cardio('2138', 8, 18),                             // stationary bike
+      hold('pk-spanish', 3, 45, { rest: R_HOLD }),       // knee block: spanish squat hold
+      ex('pk-tib', 2, 15, 25, { bw: true, rest: R_HOLD }), // knee block: tibialis raise
+      ex('0585', 4, 12, 20, { rir: 1, rest: R_MACHINE }), // leg extension
+      ex('0586', 4, 10, 15, { rest: R_MACHINE }),        // lying leg curl
+      ex('1459', 3, 8, 12, { rir: 2, rest: R_COMPOUND }), // dumbbell romanian deadlift
+      ex('0597', 3, 15, 20, { sg: 'pk-l1' }),            // hip abduction machine
+      ex('0598', 3, 15, 20, { sg: 'pk-l1', rest: R_ISO }), // hip adduction machine
+      ex('0605', 4, 10, 15, { rest: R_ISO })             // standing calf raise
+    ] },
+    { id: KNEE, name: 'Knee & Mobility', prog: 'double', ex: [
+      cardio('2138', 10, 18),                            // stationary bike
+      hold('pk-spanish', 3, 45, { rest: R_HOLD }),       // spanish squat hold
+      ex('pk-sl-ext', 3, 12, 15, { rest: 90 }),          // single-leg leg extension (injured leg)
+      ex('0597', 3, 15, 20, { sg: 'pk-k1' }),            // hip abduction machine
+      hold('1775', 3, 30, { sg: 'pk-k1', rest: 90 }),    // side-plank adduction
+      ex('pk-tib', 2, 15, 25, { bw: true, rest: R_HOLD }), // tibialis raise
+      cardio('pk-backwalk', 5, 3),                       // backward incline walk
+      hold('1604', 2, 60, { prog: 'off', rest: 30 }),    // world's greatest stretch
+      hold('pk-couch', 4, 60, { prog: 'off', rest: 30 }), // couch stretch, 2 a side
+      hold('1511', 2, 60, { prog: 'off', rest: 30 }),    // hamstring stretch
+      hold('pk-hang', 3, 30, { rest: R_HOLD })           // dead hang
+    ] },
+    { id: UPPER, name: 'Upper · Second Hit', prog: 'double', ex: [
+      ex('0025', 3, 6, 10, { rir: 1, rest: R_FIRST }),   // barbell bench press
+      ex('2330', 3, 8, 12, { rir: 1, rest: R_COMPOUND }), // lat pulldown
+      ex('0861', 3, 10, 12, { rir: 1, rest: R_MACHINE }), // seated cable row
+      ex('0178', 3, 15, 20, { rest: R_ISO }),            // cable lateral raise
+      ex('0190', 2, 12, 15, { side: true, sg: 'pk-u1' }), // bayesian (one-arm) cable curl
+      ex('0200', 2, 12, 15, { sg: 'pk-u1', rest: R_ISO }) // rope pushdown
+    ] }
+  ]
+}
+
+export const PROGRAMS = [PPL_UL_KNEE, VTAPER_KNEE]

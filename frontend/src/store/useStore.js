@@ -16,6 +16,8 @@ export const DEF = {
   // 'fast' (components/Media.jsx POSE_MS)
   poseSpeed: 'normal',
   bodyweight: [], routines: [], week: {}, dayPlan: {},
+  // a program's alternative weeks (e.g. 3 and 5 days) and which one is in S.week — lib/week.js
+  weekLayouts: null, weekMode: null,
   exWeights: {}, workouts: [], active: null, customEx: [],
   // gymEq: the equipment your gym has (dataset `eq` names). null = everything — the picker
   // then shows the whole catalogue, which is also what a profile from before this sees.

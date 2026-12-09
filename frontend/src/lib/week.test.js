@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { daysOnRoutine, previewList } from './week.js'
+import { daysOnRoutine, previewList, applyLayout, assignDay } from './week.js'
 
 describe('daysOnRoutine', () => {
   it('lists the days Monday-first, with Sunday last', () => {
@@ -25,5 +25,43 @@ describe('previewList', () => {
   })
   it('handles an empty routine', () => {
     expect(previewList([])).toEqual({ shown: [], more: 0 })
+  })
+})
+
+describe('applyLayout', () => {
+  const base = () => ({
+    routines: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    week: { 1: 'a', 3: 'b' },
+    weekLayouts: { 3: { 1: 'a', 3: 'b' }, 5: { 1: 'a', 2: 'b', 4: 'c' } },
+    weekMode: '3', trainDays: [1, 3], days: 2
+  })
+  it('replaces the week with the picked layout and remembers it', () => {
+    const s = base()
+    expect(applyLayout(s, '5')).toBe(true)
+    expect(s.week).toEqual({ 1: 'a', 2: 'b', 4: 'c' })
+    expect(s.weekMode).toBe('5')
+    expect(s).toMatchObject({ trainDays: [1, 2, 4], days: 3 })
+  })
+  it('leaves a day whose routine was deleted as rest', () => {
+    const s = base()
+    s.routines = s.routines.filter(r => r.id !== 'c')
+    applyLayout(s, '5')
+    expect(s.week).toEqual({ 1: 'a', 2: 'b' })
+  })
+  it('does nothing for a layout that is not there', () => {
+    const s = base()
+    expect(applyLayout(s, '4')).toBe(false)
+    expect(applyLayout({ week: { 1: 'a' } }, '3')).toBe(false)
+    expect(s.week).toEqual({ 1: 'a', 3: 'b' })
+  })
+})
+
+describe('assignDay', () => {
+  it('puts a routine on a day, or makes it rest', () => {
+    const s = { week: { 1: 'a' } }
+    assignDay(s, 2, 'b')
+    expect(s.week).toEqual({ 1: 'a', 2: 'b' })
+    assignDay(s, 1, '')
+    expect(s.week).toEqual({ 2: 'b' })
   })
 })

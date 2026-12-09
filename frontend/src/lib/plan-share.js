@@ -12,9 +12,9 @@ import { EXIDX, isBodyweightEq } from './exercises.js'
 import { modeOf, fmtSec, isBw, isPerSide, sideReps } from './history.js'
 import { uid, todayISO, DAYN, fmtNum, exCount } from './format.js'
 import { t } from './i18n.js'
+import { WEEK_ORDER, applyLayout, syncTrainDays } from './week.js'
 
 const PLAN_FMT = 1
-const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]   // Mon-first, matching the Plan screen
 
 // Keep only the meaningful config fields, so the file stays small and readable.
 function cleanEx(e) {
@@ -46,6 +46,8 @@ function cleanEx(e) {
   if (e.repsMin != null) o.repsMin = e.repsMin
   if (e.repsMax != null) o.repsMax = e.repsMax
   if (e.sg) o.sg = e.sg
+  // a program's rest per lift (lib/rest.js) is part of how it's meant to be run
+  if (e.rest > 0) o.rest = e.rest
   return o
 }
 
@@ -60,7 +62,9 @@ export function buildPlanBundle(S, name) {
     .map(c => ({ id: c.id, n: c.n, bp: c.bp, ...(c.desc ? { desc: c.desc } : {}) }))
   const week = {}
   WEEK_ORDER.forEach(d => { if (S.week?.[d]) week[d] = S.week[d] })
-  return { opengym_plan: PLAN_FMT, exported: todayISO(), name: name || '', week, routines, customEx }
+  // the other week layouts travel too, so a 3/5-day program shared on keeps its switch
+  const weeks = S.weekLayouts ? { weeks: S.weekLayouts } : {}
+  return { opengym_plan: PLAN_FMT, exported: todayISO(), name: name || '', week, ...weeks, routines, customEx }
 }
 
 /**
@@ -94,6 +98,8 @@ export function parsePlan(raw) {
     note: typeof data.note === 'string' ? data.note.trim() : '',
     routines,
     week: data.week || {},
+    // Alternative weeks, keyed by a short label ('3', '5'): the Plan screen switches between them.
+    weeks: data.weeks && typeof data.weeks === 'object' && Object.keys(data.weeks).length ? data.weeks : null,
     customEx,
     dropped,
     routineCount: routines.length,
@@ -138,9 +144,18 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     })
     // The onboarding's picked days mark an empty day as "waiting for a routine"; once the week
     // is replaced they're the old plan's days, and a rest day here would read as one missing.
-    if (Array.isArray(s.trainDays)) {
-      s.trainDays = WEEK_ORDER.filter(d => s.week[d])
-      s.days = s.trainDays.length || null
+    syncTrainDays(s)
+    // The layouts belong to the week just replaced: a plan without its own drops them, or the
+    // Plan screen's switch would put the old program's days back.
+    s.weekLayouts = null
+    s.weekMode = null
+    if (bundle.weeks) {
+      const remap = w => Object.fromEntries(Object.entries(w).filter(([, id]) => ridMap[id]).map(([d, id]) => [d, ridMap[id]]))
+      s.weekLayouts = Object.fromEntries(Object.entries(bundle.weeks).map(([k, w]) => [k, remap(w)]))
+      // start on the layout the plan's own week is, so importing shows the week it describes
+      const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort())
+      const start = Object.keys(bundle.weeks).find(k => same(bundle.weeks[k], bundle.week || {})) || Object.keys(bundle.weeks)[0]
+      applyLayout(s, start)
     }
   }
   return { routines: bundle.routines.length }

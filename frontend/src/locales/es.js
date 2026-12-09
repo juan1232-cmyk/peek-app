@@ -726,4 +726,7 @@ export default {
   'Tap anywhere to continue': 'Toca en cualquier sitio para seguir',
   'Skip tour': 'Saltar el tour',
   'Training day': 'Día de entreno',
+  'Rest after this exercise': 'Descanso tras este ejercicio',
+  'Settings default ({0})': 'El de Ajustes ({0})',
+  '{0} days': '{0} días',
 }

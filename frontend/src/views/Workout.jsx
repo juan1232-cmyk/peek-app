@@ -19,6 +19,7 @@ import { nextPrescription, applyPrescription, defaultIncrement } from '../lib/pr
 import { setVsLast } from '../lib/verdict.js'
 import { overSessionCap, MUSCLE_NAME } from '../lib/muscles.js'
 import { SESSION_CAP } from '../lib/engine-config.js'
+import { restFor } from '../lib/rest.js'
 
 /* ---------- start chooser (no active workout) ---------- */
 function StartChooser() {
@@ -340,7 +341,8 @@ function ActiveWorkout() {
         const isLastExInUnit = idx === unit[unit.length - 1]
         const unitDone = unit.every(ui => (ui === idx ? e : A.entries[ui]).sets.every(x => x.done))
         // no full rest after a warm-up: a two-minute wait between 40 and 60 kg is just waiting
-        if (isLastExInUnit && !unitDone && !e.sets[i].warmup) startRest(S.restSec)
+        // the exercise's own rest when the program or config sheet set one (lib/rest.js)
+        if (isLastExInUnit && !unitDone && !e.sets[i].warmup) startRest(restFor(unit.map(ui => (ui === idx ? e : A.entries[ui]).target), S.restSec))
         else if (unitDone) stopRest()
         unitJustDone = unitDone
         // The orb judges each set against the same set last time — a hop for beating it, a nod

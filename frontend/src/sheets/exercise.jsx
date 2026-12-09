@@ -18,6 +18,7 @@ import Icon from '../components/Icon.jsx'
 import { Button, Switch, Segmented, SelectRow, Row, Section } from '../components/ui.jsx'
 import { policyFor, defaultIncrement, nextPrescription, POLICIES_FOR, POLICY_NAME, POLICY_DESC } from '../lib/progression.js'
 import { S, update, ui, toast, confirmSheet } from './common.jsx'
+import { REST_OPTIONS, restLabel } from '../lib/rest.js'
 
 /* ============================ exercise screen ============================ */
 // An exercise opens as its own screen (views/Exercise.jsx), not a sheet. Over an open sheet —
@@ -459,6 +460,8 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, ctx }) {
     // rather than carrying a flag nothing downstream can read.
     const flags = {}
     if (bw !== isBodyweightEq(ex.id)) flags.bodyweight = bw
+    // Only when set: without it the Settings rest applies, and changing that still reaches this lift.
+    if (c.rest > 0) flags.rest = c.rest
     if (cardio) onSave({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8) })
     else if (mode === 'time') onSave({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...prog })
     else {
@@ -520,6 +523,14 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, ctx }) {
               total is a rep one side does not get. */}
           <Switch checked={perSide} onChange={v => setC(x => ({ ...x, side: v || undefined, reps: v ? Math.ceil((x.reps || 0) / 2) * 2 : x.reps }))} />
         </Row>}
+      </div>
+      {/* Rest is per exercise: a heavy press wants three minutes where a lateral raise is fine on two. */}
+      <div className="sect-b" style={{ marginBottom: 18 }}>
+        <SelectRow icon="timer" iconTint="var(--orange)" title={t('Rest')} sheetTitle={t('Rest after this exercise')}
+          value={c.rest > 0 ? c.rest : ''} onChange={v => setC(x => ({ ...x, rest: v || undefined }))}
+          options={[{ value: '', label: t('Settings default ({0})', restLabel(st.restSec)) },
+            ...[...new Set([...REST_OPTIONS, ...(c.rest > 0 ? [c.rest] : [])])].sort((a, b) => a - b)
+              .map(v => ({ value: v, label: restLabel(v) }))]} />
       </div>
       {mode === 'reps' && !bw && logged && <>
         <div className="row cfgrow" style={{ marginBottom: 8 }}>
