@@ -1155,7 +1155,7 @@ h4.sec{
 .orb.talking{animation:ob-talk 140ms ease-in-out infinite alternate}
 .orb.shake{animation:ob-shake 160ms linear infinite}
 .orb.drift{animation:ob-drift 4.5s ease-in-out infinite}
-.orb i{position:absolute;top:0;left:0;width:0;height:0;border-radius:999px;background:var(--orb-eye,#f3f2ee);transition:background-color .5s ease}
+.orb i{position:absolute;inset:0;clip-path:circle(0);background:var(--orb-eye,#f3f2ee);transition:background-color .5s ease}
 .orb.inv{background:var(--orb-eye,#f3f2ee)}
 .orb.inv i{background:var(--orb,#0b0b0b)}
 .orb.poke{animation:ob-squish 480ms cubic-bezier(.34,1.3,.64,1)!important}

@@ -1,13 +1,20 @@
-// Eye rig for the "Peek" orb mascot — ported from the claude.ai/design project's orb-rig.js.
-// The face lives on a sphere: head = [pitch (+up), yaw (+right), roll (+clockwise)], and each
-// eye is an ellipse [w, h, lift, tilt°] placed on that sphere and projected back to 2D, which
-// is what lets two plain divs read as a head turning rather than two dots sliding around.
+// Eye rig for the "Peek" orb mascot. The expressions are grok-bot.avatar.json's, and the eyes are
+// drawn the way that file's own renderer (@bible-strong/avatar-core v1, MIT) draws them: each
+// eye is a pill laid *on* the sphere — its outline wrapped round the curve, turned with the head,
+// then seen in perspective — so it bends and narrows as it nears the edge. Head = [pitch (+up),
+// yaw (+right), roll (+clockwise)]; an eye = [w, h, down, tilt°], in units of a 120-radius sphere.
 //
-// Two changes from the design's copy, both for a phone app rather than a design canvas:
-// - rAF only. The original also armed a 50ms setTimeout every frame so it kept animating in
-//   throttled preview iframes; in a real tab that just keeps the CPU awake in the background.
-// - `still: true` places the eyes once and never schedules a frame (prefers-reduced-motion).
-const R = 120, HEAD_K = 1.1, EYE_K = 1.12
+// It used to be a flat pill tilted at the eye's centre (the design project's shortcut, two CSS
+// boxes and a matrix). Small and head-on that passes; on anything large the eyes stayed straight
+// slabs, stuck out past the curve, and blinked by stretching into wide bars.
+//
+// `still: true` places the eyes once and never schedules a frame (prefers-reduced-motion).
+const R = 120, CAMERA = 620
+// How strong the perspective is. The one number the port lost: this is what gives the 12% the
+// design's copy enlarged its flat eyes by, so they keep the size they have always had here.
+const PERSPECTIVE = 0.57
+// the sphere's own outline, which perspective puts slightly outside its radius
+const RIM = R * CAMERA / Math.sqrt(CAMERA * CAMERA - (R * PERSPECTIVE) ** 2)
 export const EX = {
   'neutral':              { h: [0, 0, 0],               l: [20, 50, -7, 0],          r: [20, 50, -7, 0],           sp: 35 },
   'attentive-left':       { h: [1.43, 6.19, 10.56],     l: [23.84, 58.13, 0, 0],     r: [23.84, 58.13, 0, 0],      sp: 56.8 },
@@ -66,22 +73,55 @@ export const MOODS = {
   bored:        { pool: ['sleepy-squint', 'drowsy-closed', 'upward-side-glance'], hold: [3600, 5200], blink: SLOW_BLINK },
   drowsy:       { pool: ['sleepy-squint', 'drowsy-closed', 'eyes-closed'], hold: [3600, 5200], blink: SLOW_BLINK }
 }
-const CLOSED = EX['eyes-closed']
+const SHUT = 5   // how tall a closed eye is: a blink only drops the height, it never widens
 const lerp = (a, b, t) => a + (b - a) * t
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const D = Math.PI / 180
-const mul = (A, B) => A.map(row => [0, 1, 2].map(j => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]))
-const rotY = t => { const c = Math.cos(t), s = Math.sin(t); return [[c, 0, s], [0, 1, 0], [-s, 0, c]] }
-const rotX = t => { const c = Math.cos(t), s = Math.sin(t); return [[1, 0, 0], [0, c, -s], [0, s, c]] }
-const rotZ = t => { const c = Math.cos(t), s = Math.sin(t); return [[c, -s, 0], [s, c, 0], [0, 0, 1]] }
-const col = (M, i) => [M[0][i], M[1][i], M[2][i]]
+// The head's rotation applied to a point: yaw, then pitch, then roll.
+const turn = ([pitch, yaw, roll]) => {
+  const sp = Math.sin(pitch * D), cp = Math.cos(pitch * D), sy = Math.sin(yaw * D), cy = Math.cos(yaw * D)
+  const sr = Math.sin(roll * D), cr = Math.cos(roll * D)
+  return ([x, y, z]) => {
+    const x1 = x * cy + z * sy, z1 = z * cy - x * sy
+    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp
+    return [x1 * cr - y2 * sr, x1 * sr + y2 * cr, z2]
+  }
+}
+// The outline of an upright w × h pill round (0,0): two half-circle ends (or sides, when it is
+// wider than tall) and points down the straights too, since those bend on the sphere as well.
+const pill = (w, h) => {
+  const r = Math.min(w, h) / 2, x = w / 2 - r, y = h / 2 - r, out = [], ARC = 9, LINE = 8
+  ;[[x, -y, -90], [x, y, 0], [-x, y, 90], [-x, -y, 180]].forEach(([cx, cy, from], i, all) => {
+    for (let k = 0; k <= ARC; k++) { const a = (from + 90 * k / ARC) * D; out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]) }
+    const [nx, ny, na] = all[(i + 1) % 4], [ex, ey] = out.at(-1)
+    const sx = nx + Math.cos(na * D) * r, sy = ny + Math.sin(na * D) * r
+    if (Math.hypot(sx - ex, sy - ey) > 1) for (let k = 1; k < LINE; k++) out.push([ex + (sx - ex) * k / LINE, ey + (sy - ey) * k / LINE])
+  })
+  return out
+}
+/**
+ * One eye's outline on a sphere of radius 1 centred on (0,0), y down.
+ * `side` is -1 for the left eye and 1 for the right, `head` is [pitch, yaw, roll] in degrees.
+ */
+export function eyeOutline([w, h, down, tilt], side, spacing, head) {
+  const rotate = turn(head), c = Math.cos(tilt * D), s = Math.sin(tilt * D)
+  return pill(w, h).map(([px, py]) => {
+    // distances across the face are distances along the surface, so they become angles
+    const lon = (side * spacing / 2 + px * c - py * s) / R, lat = (down + px * s + py * c) / R
+    const p = rotate([Math.sin(lon) * Math.cos(lat), Math.sin(lat), Math.cos(lon) * Math.cos(lat)])
+    // turned past the horizon: hold it on the edge instead of folding back over the face
+    if (p[2] < 0) { const d = Math.hypot(p[0], p[1]) || 1; return [p[0] / d, p[1] / d] }
+    const k = R * CAMERA / (CAMERA - p[2] * R * PERSPECTIVE) / RIM
+    return [p[0] * k, p[1] * k]
+  })
+}
 
 const between = ([a, b]) => a + Math.random() * (b - a)
 
 // opts: { size, left: [els], right: [els], bias: [pitch, yaw, roll], pool, still,
 //         onLook(colors|null, motion|null) — told whenever the sphere's own look changes }
 export function createOrbRig(opts) {
-  const size = opts.size, S = size / (R * 2)
+  const half = opts.size / 2
   const bias = opts.bias || [0, 0, 0]
   let pool = opts.pool || POOL, holdR = MOODS.idle.hold, blinkR = MOODS.idle.blink
   let cur = 'neutral', from = EX.neutral, to = EX.neutral, frame = null, look = null
@@ -112,20 +152,12 @@ export function createOrbRig(opts) {
     return 1 - ease((d - c - h) / o)
   }
 
-  const place = (els, e, dir, sp, H) => {
-    const u = dir * sp / 2, v = e[2] * EYE_K
-    const M = mul(H, mul(rotY(Math.asin(u / R)), mul(rotX(-Math.asin(v / R)), rotZ(e[3] * D))))
-    const n = col(M, 2), ax = col(M, 0), ay = col(M, 1)
-    const w = e[0] * EYE_K, h = e[1] * EYE_K
-    const cx = R + n[0] * R, cy = R + n[1] * R
-    const tx = (cx - ax[0] * w / 2 - ay[0] * h / 2) * S, ty = (cy - ax[1] * w / 2 - ay[1] * h / 2) * S
-    const tf = 'matrix(' + ax[0] + ',' + ax[1] + ',' + ay[0] + ',' + ay[1] + ',' + tx + ',' + ty + ')'
-    els.forEach(el => {
-      if (!el) return
-      el.style.width = w * S + 'px'; el.style.height = h * S + 'px'
-      el.style.transformOrigin = '0 0'; el.style.transform = tf
-      el.style.opacity = n[2] > 0 ? 1 : 0
-    })
+  // Every eye element covers the whole orb and is cut to its outline, so its colour (and the
+  // fade between colours) stays plain CSS.
+  const place = (els, e, side, sp, head) => {
+    const d = eyeOutline(e, side, sp, head).map(([x, y]) => (half + x * half).toFixed(2) + ' ' + (half + y * half).toFixed(2))
+    const path = 'path("M' + d.join('L') + 'Z")'
+    els.forEach(el => { if (el) el.style.clipPath = path })
   }
 
   const tick = raw => {
@@ -135,13 +167,11 @@ export function createOrbRig(opts) {
     const mix = s => [0, 1, 2, 3].map(i => lerp(from[s][i], to[s][i], p))
     frame = { h: [0, 1, 2].map(i => lerp(from.h[i], to.h[i], p)), l: mix('l'), r: mix('r'), sp: lerp(from.sp, to.sp, p) }
     const b = opts.still ? 0 : blink(now)
-    const eye = s => { const e = frame[s]; return [lerp(e[0], CLOSED[s][0], b), lerp(e[1], CLOSED[s][1], b), e[2], lerp(e[3], 0, b)] }
-    const sp = lerp(frame.sp, CLOSED.sp, b) * EYE_K
+    const eye = s => { const e = frame[s]; return [e[0], lerp(e[1], Math.min(SHUT, e[1]), b), e[2], e[3]] }
     gaze = gaze.map((g, i) => g + (gazeTo[i] - g) * 0.12)
-    const [pi, ya, ro] = frame.h.map((v, i) => v + bias[i] + (i < 2 ? gaze[i] : 0))
-    const H = mul(rotZ(ro * D), mul(rotY(ya * HEAD_K * D), rotX(pi * HEAD_K * D)))
-    place(opts.left, eye('l'), -1, sp, H)
-    place(opts.right, eye('r'), 1, sp, H)
+    const head = frame.h.map((v, i) => v + bias[i] + (i < 2 ? gaze[i] : 0))
+    place(opts.left, eye('l'), -1, frame.sp, head)
+    place(opts.right, eye('r'), 1, frame.sp, head)
     if (!stopped && !opts.still) raf = requestAnimationFrame(tick)
   }
   tick(performance.now())
