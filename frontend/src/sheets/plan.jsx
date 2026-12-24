@@ -13,10 +13,19 @@ import Icon from '../components/Icon.jsx'
 import { Button, Switch } from '../components/ui.jsx'
 import { buildPlanBundle, parsePlan, mergePlan, printPlan } from '../lib/plan-share.js'
 import { PROGRAMS } from '../lib/programs.js'
-import { update, ui, toast } from './common.jsx'
+import { S, update, ui, toast, confirmSheet } from './common.jsx'
 
 /* ============================ starter plan ============================ */
 export function loadStarterPlan() {
+  // it takes over Monday, Wednesday and Friday; on a week that already has a plan, ask
+  const taken = [1, 3, 5].some(d => S().week[d])
+  if (!taken) { addStarterPlan(); return }
+  confirmSheet({
+    title: t('Load starter plan (PPL)'), confirmText: t('Load it'), onConfirm: addStarterPlan,
+    message: t('Mon, Wed and Fri switch to Push, Pull and Legs. Your own routines are kept.'),
+  })
+}
+function addStarterPlan() {
   const [push, pull, legs] = starterRoutines()
   update(st => {
     st.routines.push(push, pull, legs)
@@ -94,7 +103,7 @@ function PlanImport({ bundle, close }) {
         ? ' · ' + t(bundle.scheduledDays === 1 ? 'scheduled on {0} day' : 'scheduled on {0} days', bundle.scheduledDays)
         : ''}
     </div>
-    {bundle.note && <div className="small" style={{ marginBottom: 14, lineHeight: 1.45, whiteSpace: 'pre-line' }}>{bundle.note}</div>}
+    {bundle.note && <div className="small selectable" style={{ marginBottom: 14, lineHeight: 1.45, whiteSpace: 'pre-line' }}>{bundle.note}</div>}
     <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('These are added as new routines — nothing you already have is changed.')}</div>
     {bundle.dropped > 0 && <div className="small" style={{ color: 'var(--yellow)', marginBottom: 14, lineHeight: 1.4 }}>
       {t(bundle.dropped === 1

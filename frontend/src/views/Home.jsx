@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutine, effectiveRoutineId, streakWeeks, lastBW } from '../lib/history.js'
 import { fmtNum, fmtDate, todayISO, isoOf, durPart } from '../lib/format.js'
-import { t, dateLocale } from '../lib/i18n.js'
+import { t, dateLocale, useLang } from '../lib/i18n.js'
 import { weeklyVolumes, volumeBars, partOfDay } from '../lib/dashboard.js'
 import { coach, coachAside, pokeReaction } from '../lib/coach.js'
 import { weekGoals } from '../lib/stats.js'
@@ -52,7 +52,8 @@ function SetsWeek({ S }) {
 // every so often while you're here, answers every tap, and has a temper if you keep poking it.
 // What a tap or an aside says only lasts a few seconds before it goes back to its main line.
 function Coach({ S }) {
-  const base = useMemo(() => coach(S, new Date(), nameOf), [S])
+  const langV = useLang()      // its line is written once, so a new language has to rewrite it
+  const base = useMemo(() => coach(S, new Date(), nameOf), [S, langV])
   const [over, setOver] = useState(null)
   const [shown, setShown] = useState(false)
   const orb = useRef(null), pokes = useRef([]), calm = useRef(0), gaze = useRef(0), first = useRef(true)

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-skin="peek">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
@@ -24,6 +24,18 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
+<!-- The right background from the first frame: without this a dark app opens with a white flash
+     until the stylesheet and App.applyPrefs arrive. Same rule as resolveTheme there. -->
+<style>html{background:#f3f2ee}html[data-theme=dark]{background:#0e0e0d}</style>
+<script>
+(function () {
+  var a
+  try { a = JSON.parse(localStorage.getItem('gym_state_v1')).appearance } catch (e) {}
+  var dark = a === 'dark' || (a !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0e0e0d' : '#f3f2ee'
+})()
+</script>
 </head>
 <body>
 <div id="root"></div>

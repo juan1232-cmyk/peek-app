@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { vibrate } from '../lib/sound.js'
 
 // Drag-to-reorder for a list, without a library. Two ways in:
 //
@@ -122,7 +123,7 @@ export default function useDragReorder({ containerRef, onMove }) {
       try { target.setPointerCapture(s.id) } catch { /* pointer already gone */ }
       lift(s)
       layout(s, s.clientY + pageEl().scrollTop)
-      navigator.vibrate?.(10)
+      vibrate(10)
     }, HOLD)
   }
 

@@ -26,7 +26,7 @@ export default function RestTimer() {
   }, [!!on])
   if (!on) return null
   // what the rest is for — only drawn by skins that have room for it (Peek's dark rest bar)
-  const nx = timer && nextUp(A)
+  const nx = timer && A && nextUp(A)
   const next = nx ? nextSetLabel(A.entries[nx.entry], A.entries[nx.entry].sets[nx.set], unit) : ''
   const pct = (on.left / on.total) * 100
 

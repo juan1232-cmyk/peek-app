@@ -1,4 +1,5 @@
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import { useEffect, useRef } from 'react'
 import { useStore } from '../store/useStore.js'
 import { exOr } from '../lib/exercises.js'
@@ -89,7 +90,7 @@ function MoveSheet({ id, i, close }) {
 const moveSheet = (id, i) => ui().openSheet(close => <MoveSheet id={id} i={i} close={close} />)
 
 /* ---------- routine settings: icon, progression, delete ---------- */
-function deleteRoutine(id, done) {
+function deleteRoutine(id) {
   const r = routineOf(id)
   if (!r) return
   confirmSheet({
@@ -100,11 +101,10 @@ function deleteRoutine(id, done) {
         Object.keys(s.week).forEach(k => { if (s.week[k] === id) delete s.week[k] })
         Object.keys(s.dayPlan).forEach(k => { if (s.dayPlan[k] === id) delete s.dayPlan[k] })
       })
-      done()
     }
   })
 }
-function RoutineSettings({ id, close, onDeleted }) {
+function RoutineSettings({ id, close }) {
   const r = useStore(s => s.S.routines.find(x => x.id === id))
   if (!r) return null
   return <>
@@ -117,20 +117,19 @@ function RoutineSettings({ id, close, onDeleted }) {
     <div className="small dim" style={{ margin: '8px 4px 18px' }}>
       {t('Applies to every exercise in this routine that does not set its own rule.')}
     </div>
-    <Button variant="plain" className="rt-del" icon="trash" onClick={() => { close(); deleteRoutine(id, onDeleted) }}>{t('Delete routine')}</Button>
+    <Button variant="plain" className="rt-del" icon="trash" onClick={() => { close(); deleteRoutine(id) }}>{t('Delete routine')}</Button>
   </>
 }
-const routineSettings = (id, onDeleted) => ui().openSheet(close => <RoutineSettings id={id} close={close} onDeleted={onDeleted} />)
+const routineSettings = id => ui().openSheet(close => <RoutineSettings id={id} close={close} />)
 
 export default function RoutineEdit() {
-  const nav = useNavigate()
   const { id } = useParams()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const r = S.routines.find(x => x.id === id)
   const listRef = useRef(null)
   const drag = useDragReorder({ containerRef: listRef, onMove: (from, to) => updateRoutine(id, x => moveItem(x.ex, from, to)) })
-  useEffect(() => { if (!r) nav('/plan') }, [!!r])
+  useEffect(() => { if (!r) goBack('/plan') }, [!!r])   // deleted, here or on another device
   if (!r) return null
 
   const edit = fn => update(s => { fn(s.routines.find(x => x.id === id).ex) })
@@ -138,9 +137,21 @@ export default function RoutineEdit() {
   const openPicker = () => exercisePicker((ex, ctx) => exConfigSheet(ex, null, cfg => edit(x => { x.push({ id: ex.id, ...cfg }) }), null, r, ctx),
     { listOf: st => st.routines.find(x => x.id === id)?.ex, unique: true })
 
+  // no question asked first, so there is a way back: the exercise returns to its place, and to its
+  // superset if the partner it was in with is still beside it
+  const removeEx = i => {
+    const was = r.ex[i], mates = r.ex.filter(e => was.sg !== undefined && e.sg === was.sg).map(e => e.id)
+    edit(x => { x.splice(i, 1); cleanupSg(x) })
+    toast(t('Removed “{0}”', exOr(was.id).n), { label: t('Undo'), fn: () => updateRoutine(id, x => {
+      x.ex.splice(Math.min(i, x.ex.length), 0, was)
+      x.ex.forEach(e => { if (mates.includes(e.id) && e.sg === undefined) e.sg = was.sg })
+      cleanupSg(x.ex)
+    }) })
+  }
+
   const openRow = i => {
     const e = r.ex[i], ex = exOr(e.id)
-    exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), () => edit(x => { x.splice(i, 1); cleanupSg(x) }), r, {
+    exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), () => removeEx(i), r, {
       list: r.ex,
       // What carries over, and what doesn't, is swapConfig's call.
       swap: alt => {
@@ -179,8 +190,8 @@ export default function RoutineEdit() {
 
   return <div className="narrow redit">
     <div className="rt-top">
-      <button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
-      <button className="iconbtn" onClick={() => routineSettings(id, () => nav('/plan'))} aria-label={t('Routine settings')}><Icon name="gear" /></button>
+      <button className="iconbtn" onClick={() => goBack('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" onClick={() => routineSettings(id)} aria-label={t('Routine settings')}><Icon name="gear" /></button>
     </div>
 
     <div className="rt-kicker">{t('Routine')}</div>
@@ -221,8 +232,8 @@ export default function RoutineEdit() {
     {/* Every change is already stored as you make it; this is the "I'm done" step, so there is
         a clear way out of the editor that says the routine is kept. */}
     {r.ex.length > 0 && <Button variant="primary" icon="check" className="rt-save"
-      onClick={() => { toast(t('Routine saved')); nav('/plan') }}>{t('Save routine')}</Button>}
+      onClick={() => { toast(t('Routine saved')); goBack('/plan') }}>{t('Save routine')}</Button>}
 
-    <button className="pk-link rt-del" onClick={() => deleteRoutine(id, () => nav('/plan'))}>{t('Delete routine')}</button>
+    <button className="pk-link rt-del" onClick={() => deleteRoutine(id)}>{t('Delete routine')}</button>
   </div>
 }

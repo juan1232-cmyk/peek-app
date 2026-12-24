@@ -28,7 +28,14 @@ function BwSheet({ close }) {
     toast(t('Weight saved'))
   }
   const recent = [...st.bodyweight].reverse().slice(0, 3)
-  const delEntry = d => update(s => { s.bodyweight = s.bodyweight.filter(b => b.d !== d) })
+  const delEntry = gone => {
+    update(s => { s.bodyweight = s.bodyweight.filter(b => b.d !== gone.d) })
+    toast(t('Weigh-in deleted'), { label: t('Undo'), fn: () => update(s => {
+      if (s.bodyweight.some(b => b.d === gone.d)) return      // logged again meanwhile: the new one wins
+      s.bodyweight.push(gone)
+      s.bodyweight.sort((a, b) => (a.d < b.d ? -1 : 1))
+    }) })
+  }
   return <>
     <h3>{t('Log body weight')}</h3>
     <div className="muted small">{t('Today') + ', ' + fmtDate(todayISO(), true)}</div>
@@ -41,7 +48,7 @@ function BwSheet({ close }) {
         {recent.map(b => <div key={b.d} className="row between" style={{ padding: '9px 2px', borderBottom: '1px solid var(--sep)' }}>
           <span className="small muted">{fmtDate(b.d, true)}</span>
           <span className="row" style={{ gap: 12 }}><b>{fmtNum(b.w)} {unit}</b>
-            <button className="iconbtn" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 15, color: 'var(--red)' }} onClick={() => delEntry(b.d)} aria-label="delete"><Icon name="trash" /></button></span>
+            <button className="iconbtn" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 15, color: 'var(--red)' }} onClick={() => delEntry(b)} aria-label={t('Delete')}><Icon name="trash" /></button></span>
         </div>)}
       </div>
     </>}

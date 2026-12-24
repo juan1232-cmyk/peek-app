@@ -4,6 +4,9 @@ export function beep(enabled, freq, dur, when) {
   if (!enabled) return
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)()
+    // iOS suspends the context when the app goes to the background or a call comes in, and it
+    // stays that way: every beep after that was silent until the app was restarted
+    if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {})
     const o = audioCtx.createOscillator(), g = audioCtx.createGain()
     o.connect(g); g.connect(audioCtx.destination)
     o.frequency.value = freq || 880; o.type = 'sine'

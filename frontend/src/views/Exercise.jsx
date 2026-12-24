@@ -4,7 +4,8 @@
 // It replaced both the details sheet and the separate progress page (views/ExerciseProgress),
 // which said half the same things in two places.
 import { useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { goBack } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { EXIDX, isCardio } from '../lib/exercises.js'
 import { primaryOf, secondaryOf } from '../lib/pick.js'
@@ -376,12 +377,8 @@ export function ExerciseScreen({ ex, onBack, tab: tab0 = 'summary' }) {
 export default function ExerciseRoute() {
   const { id } = useParams()
   const [params] = useSearchParams()
-  const nav = useNavigate()
-  const loc = useLocation()
   useStore(s => s.S.customEx)   // a renamed or deleted custom exercise re-reads EXIDX
   const ex = EXIDX[id]
   if (!ex) return <Navigate to="/library" replace />
-  // a deep link has nothing to go back to; everything else returns to where it came from
-  const back = () => (loc.key === 'default' ? nav('/library') : nav(-1))
-  return <ExerciseScreen key={id} ex={ex} onBack={back} tab={params.get('tab') || 'summary'} />
+  return <ExerciseScreen key={id} ex={ex} onBack={() => goBack('/library')} tab={params.get('tab') || 'summary'} />
 }

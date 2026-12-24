@@ -43,11 +43,16 @@ export async function setLang(l) {
   if (!LANGS[l]) l = 'en'
   if (l === lang && version > 0) return
   lang = l
-  try {
-    dict = l === 'en' ? {} : (await localePacks['../locales/' + l + '.js']()).default
-    instr = l === 'en' || !INSTR_LANGS.includes(l) ? null : (await instrPacks['../instr/' + l + '.js']()).default
-  } catch (e) { dict = {}; instr = null }
+  instr = null
+  let next = {}
+  try { if (l !== 'en') next = (await localePacks['../locales/' + l + '.js']()).default } catch (e) { /* English it is */ }
+  if (lang !== l) return      // switched again while this one was on its way
+  dict = next
   notify()
+  // the how-to steps are twenty times the size and nobody waits for them: the words show first
+  if (l !== 'en' && INSTR_LANGS.includes(l)) {
+    instrPacks['../instr/' + l + '.js']().then(m => { if (lang === l) { instr = m.default; notify() } }, () => {})
+  }
 }
 
 // Re-renders the subscribing component (and its children) whenever the language changes.

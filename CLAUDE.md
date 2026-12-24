@@ -106,6 +106,19 @@ non-persisted store for sheet/modal/toast state.
 reads `S.week` alone, so a 3-day week's empty days are rest, not skips. An exercise's `rest`
 (seconds) overrides `S.restSec`; a superset rests for the longest of its members (`lib/rest.js`).
 
+**Moving around goes through `lib/nav.js`, not `useNavigate`.** `nav` opens a screen, `goBack` is
+every ‹, `toTab` is the tab bar and "you're done, go Home". They keep the phone's Back honest: Back
+closes the open sheet first (`lib/sheet-history.js` keeps one extra history entry while any sheet
+is open), then steps back, and from any tab leads Home. A raw `navigate()` right after closing a
+sheet leaves that extra entry buried as a Back press that does nothing. A sheet that must not
+just close on Back passes `onBack` to `openSheet`. Closed sheets are gone from React at once; what
+slides away is a DOM copy (`Modals.jsx` `playOut`). Deletions without a confirm offer an undo:
+`toast(msg, { label, fn })`.
+
+**Spanish is complete and has to stay so** (`lib/es.test.js` fails on a missing string): it is the
+one language a first visit opens in by itself (`COMPLETE` in `useStore.js`). The other locales
+fall back to English for roughly two strings in five.
+
 **Backend has no framework, no database.** `api/server.js` hand-rolls HTTP routing over
 `node:http`, does WebAuthn via `@simplewebauthn/server`, and stores everything as JSON files
 under `DATA_DIR`: `db.json` (users + public passkey credentials), `state-<uid>.json` per user,
