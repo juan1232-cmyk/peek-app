@@ -1,5 +1,5 @@
 /* ============================================================================
-   openGym — design system
+   Peek — design system
    ----------------------------------------------------------------------------
    Rebuilt around four rules, each aimed at a specific "generated" tell in the
    previous sheet:
@@ -131,8 +131,10 @@ img{max-width:100%}
 a{color:var(--acc);text-decoration:none}
 :focus{outline:none}
 :focus-visible{outline:2.5px solid var(--acc);outline-offset:2px;border-radius:6px}
-button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp button,.sld
-{-webkit-user-select:none;user-select:none}
+/* A long press on a button or a heading shouldn't bring up a text selection and a copy menu. What
+   you might want to copy — what you typed, notes, how-to steps, a plan's note — still can be. */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable],.steps-list,.selectable{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
 /* icons inherit colour and optical size from their context */
 .icn{
@@ -328,28 +330,8 @@ h4.sec{
 #tabbar button .icn{font-size:25px;--icon-stroke:1.65;color:var(--label)}
 #tabbar button.on{color:var(--acc)}
 #tabbar button.on .icn{--icon-stroke:2;color:inherit;opacity:1}
-#tabbar button.start{margin-top:-24px}
-#tabbar button.start .cir{
-  width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--on-acc);
-  display:flex;align-items:center;justify-content:center;position:relative;
-  box-shadow:0 6px 18px -4px color-mix(in srgb,var(--acc) 55%,transparent);
-  transition:transform var(--fast) var(--ease);
-}
-#tabbar button.start:active .cir{transform:scale(.93)}
-#tabbar button.start .cir .icn{font-size:26px;--icon-stroke:2;color:inherit;opacity:1}
-#tabbar button.start span{color:var(--acc);font-weight:600}
-/* `.cir` is itself a <span>, so the label rules above and below reach it too and
-   outrank the `.cir` block — which is how the running state ended up painting an
-   orange play glyph onto an orange disc. Both states restate their own colour.
-   The disc is orange in either theme, so its glyph is black, not `--on-acc`. */
-#tabbar button.start .cir{color:var(--on-acc)}
-#tabbar button.start.rec .cir{background:var(--orange);color:#000;box-shadow:0 6px 18px -4px color-mix(in srgb,var(--orange) 55%,transparent)}
-#tabbar button.start.rec span{color:var(--orange)}
-#tabbar button.start.rec .cir::after{
-  content:'';position:absolute;inset:0;border-radius:50%;
-  border:2px solid var(--orange);animation:ping 1.9s var(--ease) infinite;
-}
-@keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.45);opacity:0}}
+#tabbar button.start,#tabbar button.start .icn{color:var(--acc)}
+#tabbar button.start.rec,#tabbar button.start.rec .icn{color:var(--orange)}
 
 /* ------------------------------------------------------------ week strip -- */
 .week{display:flex;justify-content:space-between;gap:4px}
@@ -672,6 +654,9 @@ h4.sec{
 /* ---------------------------------------------------------------- modal -- */
 #modal-root{position:fixed;inset:0;z-index:100;display:none}
 #modal-root.open{display:block}
+/* a closed sheet on its way out (Modals.jsx playOut): a picture, so nothing in it moves or taps */
+.sheet-ghost{position:fixed;inset:0;pointer-events:none}
+.sheet-ghost *{animation:none!important;transition:none!important;pointer-events:none}
 .mback{
   position:absolute;inset:0;background:rgba(0,0,0,.4);
   backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
@@ -854,7 +839,7 @@ h4.sec{
 /* --- toast --- */
 #toast{
   position:fixed;left:50%;transform:translateX(-50%) translateY(6px);
-  bottom:calc(96px + var(--sab));z-index:200;
+  bottom:calc(100px + var(--sab));z-index:200;
   background:color-mix(in srgb,var(--surface-2) 88%,transparent);
   backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
   border-radius:99px;padding:11px 20px;font-size:15px;font-weight:500;
@@ -863,6 +848,11 @@ h4.sec{
   max-width:88vw;text-align:center;
 }
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* with something to take back: text and button side by side, and it can be tapped */
+#toast.act{display:flex;align-items:center;gap:6px;width:max-content;padding:5px 8px 5px 20px;text-align:left}
+#toast.act.show{pointer-events:auto}
+#toast button{flex:none;padding:9px 12px;border-radius:99px;font-weight:600;color:var(--acc-ink,var(--acc))}
+#toast button:active{opacity:.6}
 
 /* ---------------------------------------------------------------- misc --- */
 .empty{text-align:center;color:var(--label-2);padding:44px 20px;font-size:15px;line-height:1.45}
@@ -905,7 +895,7 @@ h4.sec{
 .dt-head b{font-size:22px;font-weight:600;letter-spacing:-.02em;margin-right:8px}
 .dt-head span{font-size:14px;color:var(--acc)}
 .dt-range{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--acc);
-  font:inherit;font-size:14px;padding:4px 18px 4px 4px;cursor:pointer;text-align:right;
+  font:inherit;font-size:16px;padding:4px 18px 4px 4px;cursor:pointer;text-align:right;
   background-image:linear-gradient(45deg,transparent 50%,var(--acc) 50%),linear-gradient(135deg,var(--acc) 50%,transparent 50%);
   background-position:calc(100% - 9px) 55%,calc(100% - 4px) 55%;background-size:5px 5px;background-repeat:no-repeat}
 .dt-range option{color:#000}
@@ -1024,7 +1014,7 @@ h4.sec{
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
   .cols>*{min-width:0}
   #app .list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  #modal-root .list,.narrow .list{display:flex;flex-direction:column}
+  :is(#modal-root,.sheet-ghost) .list,.narrow .list{display:flex;flex-direction:column}
   .narrow{max-width:640px;margin:0 auto}
   .tiles{grid-template-columns:repeat(4,1fr)}
   .cols .tiles{grid-template-columns:1fr 1fr}
@@ -1033,7 +1023,6 @@ h4.sec{
     border:var(--hair) solid var(--sep-op);border-radius:var(--r-xl);
     padding:7px 10px 9px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5);
   }
-  #tabbar button.start{margin-top:-26px}
   .sheet{left:50%;right:auto;margin-left:-320px;width:640px;border-radius:var(--r-xl) var(--r-xl) 0 0}
   .center{width:340px}
   #timer{left:50%;right:auto;margin-left:-260px;width:520px;bottom:112px}
@@ -1166,7 +1155,7 @@ h4.sec{
 .orb.talking{animation:ob-talk 140ms ease-in-out infinite alternate}
 .orb.shake{animation:ob-shake 160ms linear infinite}
 .orb.drift{animation:ob-drift 4.5s ease-in-out infinite}
-.orb i{position:absolute;top:0;left:0;width:0;height:0;border-radius:999px;background:var(--orb-eye,#f3f2ee);transition:background-color .5s ease}
+.orb i{position:absolute;inset:0;clip-path:circle(0);background:var(--orb-eye,#f3f2ee);transition:background-color .5s ease}
 .orb.inv{background:var(--orb-eye,#f3f2ee)}
 .orb.inv i{background:var(--orb,#0b0b0b)}
 .orb.poke{animation:ob-squish 480ms cubic-bezier(.34,1.3,.64,1)!important}
@@ -1427,35 +1416,37 @@ button.pk-tile:active{background:var(--surface-2)}
 .pk-row .l span{font-size:13px;color:var(--label-2)}
 .pk-row .v{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--label);flex:none}
 
-/* tab bar: the design's floating black pill, labels only. The app keeps its own five
+/* tab bar: the design's floating black pill. The design had labels alone; five of them side by
+   side don't fit a phone in any language ("Exercis…"), so each has a small icon above it. The app keeps its own five
    destinations (the design's four were Home/Train/History/Profile); Start stays in the
    middle as the one green word, orange with a live dot while a session is running. */
 :root[data-skin="peek"] #tabbar{
   left:16px;right:16px;bottom:calc(var(--sab) + 18px);max-width:528px;margin:0 auto;
-  height:56px;padding:0 8px;border-radius:99px;border:0;align-items:center;gap:2px;
+  height:64px;padding:0 8px;border-radius:99px;border:0;align-items:center;gap:2px;
   background:var(--ink);backdrop-filter:none;-webkit-backdrop-filter:none;
 }
 :root[data-skin="peek"] #tabbar button{
-  height:40px;padding:0 4px;border-radius:99px;flex-direction:row;justify-content:center;
-  color:var(--on-ink-2);font-size:13px;font-weight:500;letter-spacing:-.005em;min-width:0;
+  height:50px;padding:0 2px;border-radius:99px;justify-content:center;gap:2px;
+  flex:1 1 auto;   /* share what's left over, so a long word (Упражнения) takes from the short ones */
+  color:var(--on-ink-2);font-size:11px;font-weight:500;letter-spacing:-.01em;min-width:0;
 }
-:root[data-skin="peek"] #tabbar button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:root[data-skin="peek"] #tabbar button .icn,
-:root[data-skin="peek"] #tabbar button.start .cir{display:none}
+:root[data-skin="peek"] #tabbar button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-skin="peek"] #tabbar button .icn{font-size:20px;--icon-stroke:1.8;color:inherit}
+:root[data-skin="peek"] #tabbar button:active .icn{transform:scale(.9)}
 :root[data-skin="peek"] #tabbar button.on{color:var(--ink)}
 /* the active tab's white background is one shared pill (TabBar.jsx) that slides between tabs;
    the label colour fades on the same clock so it turns dark as the pill arrives under it */
 :root[data-skin="peek"] #tabbar button{position:relative;z-index:1;transition:color 320ms var(--ease)}
 :root[data-skin="peek"] .tb-pill{
-  display:block;position:absolute;left:0;top:8px;height:40px;border-radius:99px;
+  display:block;position:absolute;left:0;top:7px;height:50px;border-radius:99px;
   background:var(--on-ink);pointer-events:none;opacity:0;
   transition:transform 380ms var(--ease),width 380ms var(--ease),opacity var(--fast);
 }
-:root[data-skin="peek"] #tabbar button.start{margin-top:0}
-:root[data-skin="peek"] #tabbar button.start span{color:var(--acc);font-weight:600}
-:root[data-skin="peek"] #tabbar button.start.rec span:not(.cir){color:var(--orange);display:flex;align-items:center;gap:5px}
-:root[data-skin="peek"] #tabbar button.start.rec span:not(.cir)::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
-:root[data-skin="peek"] #timer{bottom:calc(var(--sab) + 86px)}
+:root[data-skin="peek"] #tabbar button.start{color:var(--acc);font-weight:600}
+:root[data-skin="peek"] #tabbar button.start.rec{color:var(--orange)}
+/* a session is running: a live dot on the corner of the icon */
+:root[data-skin="peek"] #tabbar button.start.rec::before{content:'';position:absolute;top:6px;left:calc(50% + 11px);width:6px;height:6px;border-radius:50%;background:currentColor}
+:root[data-skin="peek"] #timer{bottom:calc(var(--sab) + 94px)}
 
 /* D2 — active workout */
 .pk-wtop{padding:8px 0 0}
@@ -1789,6 +1780,7 @@ button.pk-tile:active{background:var(--surface-2)}
 .pl-rh{display:flex;align-items:center;gap:12px}
 .pl-rh .grow{flex:1;min-width:0}
 .pl-rh .tt{font-size:17px;font-weight:600}
+.pl-rh .ss{font-size:14px;color:var(--label-2);margin-top:2px}
 .pl-days{display:flex;flex-wrap:wrap;gap:6px}
 .tag.now{box-shadow:inset 0 0 0 1.5px var(--acc)}
 .pl-ex{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--label-2)}

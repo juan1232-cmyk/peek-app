@@ -1,6 +1,6 @@
 {
-  "name": "openGym",
-  "short_name": "openGym",
+  "name": "Peek",
+  "short_name": "Peek",
   "description": "Personal gym & body weight tracker",
   "start_url": "./",
   "scope": "./",

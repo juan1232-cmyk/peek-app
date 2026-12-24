@@ -1,29 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-skin="peek">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
-<title>openGym</title>
+<title>Peek</title>
 <meta name="description" content="The gym tracker that tells you what to do next. Free, open source, no ads, no tracking.">
 <!-- Link-preview card (X, Discord, Slack, iMessage, Reddit...). Crawlers need absolute URLs. -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="openGym">
-<meta property="og:title" content="openGym: the gym tracker that tells you what to do next">
+<meta property="og:site_name" content="Peek">
+<meta property="og:title" content="Peek: the gym tracker that tells you what to do next">
 <meta property="og:description" content="Log your sets. Peek reads them and says what's working, what's stuck and what to change this week. Free, open source, no tracking.">
 <meta property="og:url" content="https://open-gym-lac.vercel.app/">
 <meta property="og:image" content="https://open-gym-lac.vercel.app/og.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="openGym on three phone screens: Peek's verdict on Home, this week's suggestions in Stats, and a bench press page.">
+<meta property="og:image:alt" content="Peek on three phone screens: Peek's verdict on Home, this week's suggestions in Stats, and a bench press page.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#121211">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="openGym">
+<meta name="apple-mobile-web-app-title" content="Peek">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
+<!-- The right background from the first frame: without this a dark app opens with a white flash
+     until the stylesheet and App.applyPrefs arrive. Same rule as resolveTheme there. -->
+<style>html{background:#f3f2ee}html[data-theme=dark]{background:#0e0e0d}</style>
+<script>
+(function () {
+  var a
+  try { a = JSON.parse(localStorage.getItem('gym_state_v1')).appearance } catch (e) {}
+  var dark = a === 'dark' || (a !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0e0e0d' : '#f3f2ee'
+})()
+</script>
 </head>
 <body>
 <div id="root"></div>

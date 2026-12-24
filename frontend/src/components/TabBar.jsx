@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutine } from '../lib/history.js'
 import { todayISO } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
+import { nav, toTab } from '../lib/nav.js'
 import Icon from './Icon.jsx'
 
 export default function TabBar({ onStart }) {
-  const nav = useNavigate()
   const loc = useLocation()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
@@ -66,8 +66,14 @@ export default function TabBar({ onStart }) {
     }
     nav('/workout')
   }
+  // the tab you're already on takes you back to the top of it
+  const go = to => {
+    if (loc.pathname !== to) { toTab(to); return }
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.getElementById('app')?.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })
+  }
   const Tab = ({ k, icon, to, label }) => (
-    <button className={on(k) ? 'on' : ''} onClick={() => nav(to)} data-tour={'tab-' + k}>
+    <button className={on(k) ? 'on' : ''} aria-current={on(k) ? 'page' : undefined} onClick={() => go(to)} data-tour={'tab-' + k}>
       <Icon name={icon} /><span>{label}</span>
     </button>
   )
@@ -78,8 +84,7 @@ export default function TabBar({ onStart }) {
       <Tab k="home" icon="house" to="/home" label={t('Home')} />
       <Tab k="plan" icon="calendar" to="/plan" label={t('Plan')} />
       <button className={'start' + (S.active ? ' rec' : '') + (on('workout') ? ' on' : '')} onClick={startWorkout} data-tour="tab-start">
-        <span className="cir"><Icon name={S.active ? 'play' : 'dumbbell'} /></span>
-        <span>{S.active ? t('Resume') : t('Start')}</span>
+        <Icon name={S.active ? 'play' : 'dumbbell'} /><span>{S.active ? t('Resume') : t('Start')}</span>
       </button>
       <Tab k="stats" icon="chart" to="/stats" label={t('Stats')} />
       <Tab k="library" icon="list" to="/library" label={t('Exercises')} />

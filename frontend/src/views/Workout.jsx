@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { nav, toTab } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
@@ -23,7 +23,6 @@ import { restFor } from '../lib/rest.js'
 
 /* ---------- start chooser (no active workout) ---------- */
 function StartChooser() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const todayR = effectiveRoutine(S, todayISO())
   const todayOvr = S.dayPlan[todayISO()] !== undefined
@@ -269,7 +268,6 @@ const VS_BUMP = { beat: 'hop', match: 'nod', short: 'sink' }
 // the bottom saying what's next, which the rest bar takes the place of while you recover.
 // The tab bar is hidden for the session (App.jsx); ‹ goes Home and the session keeps running.
 function ActiveWorkout() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const { startRest, stopRest } = useUI()
@@ -277,6 +275,7 @@ function ActiveWorkout() {
   const orb = useRef(null)
   const listRef = useRef(null)
   const advance = useRef(null)
+  const here = useRef(true)            // still on this screen (a hold keeps counting after you leave it)
   const held = useRef(null)            // the advance that is waiting on a last-set RIR rating
   const release = () => { const h = held.current; held.current = null; h?.() }
   const [collapsed, setCollapsed] = useState(false)
@@ -322,15 +321,15 @@ function ActiveWorkout() {
   const startTimed = (idx, i) => {
     const e = A.entries[idx]
     useUI.getState().startWork(e.sets[i].sec || 45, exOr(e.id).n, elapsed => {
+      if (!useStore.getState().S.active?.entries[idx]?.sets[i]) return     // discarded, or the set removed, mid-hold
       mutEntry(idx, en => { en.sets[i].sec = elapsed })
-      if (!useStore.getState().S.active.entries[idx].sets[i].done) toggle(idx, i)
+      if (!useStore.getState().S.active.entries[idx].sets[i].done) toggleNow.current(idx, i)
     })
   }
 
   const toggle = (idx, i) => {
     const m = modeAt(idx)
     const cardioEntry = m === 'cardio'
-    const isLastUnit = unitIdx >= units.length - 1
     let exJustDone = false, workoutDone = false, unitJustDone = false, needsRate = false
     held.current = null          // a set unticked while the card was held open must not move on later
     mutEntry(idx, e => {
@@ -360,13 +359,14 @@ function ActiveWorkout() {
           vibrate([40, 70, 40, 70, 120])
           orb.current?.react('joyful-down-right', 1800)
         } else orb.current?.react(vs ? VS_FACE[vs] : 'joyful-wide', 1100)
-        if (unitDone && isLastUnit) workoutDone = true      // last exercise's last set → done
         // No "confirm the weight you worked with" sheet here any more: finishing the workout
         // already keeps the heaviest done set as next time's starting weight, so the sheet
         // only asked for a number the app had.
         if (e.sets.every(x => x.done)) exJustDone = true
       }
     })
+    // the session is done when nothing is left open anywhere, whatever order it was done in
+    if (unitJustDone) workoutDone = !nextUp(useStore.getState().S.active)
     // the exercise-finished celebration: the burst and ring, plus the triple pulse and orb cheer
     // that the set handler above skips when the RIR is still owed
     const celebrate = () => {
@@ -379,7 +379,7 @@ function ActiveWorkout() {
     const queueAdvance = () => {
       if (workoutDone) {
         const go = () => { advance.current = null; setCheer(null) }
-        advance.current = { go, id: setTimeout(() => { go(); workoutCompleteSheet() }, CHEER_MS) }
+        advance.current = { go, id: setTimeout(() => { go(); if (here.current) workoutCompleteSheet() }, CHEER_MS) }
       } else {
         // nextUp is read when the beat ends, not now: a set unchecked meanwhile keeps you here
         const go = () => { advance.current = null; setCheer(null); update(s => { const n = s.active && nextUp(s.active); if (n) s.active.cur = n.entry }) }
@@ -411,9 +411,17 @@ function ActiveWorkout() {
     }, true)
   }
 
+  // a hold can run for a minute, so when it ends it has to check the set off against the screen
+  // as it is by then, not as it was when the timer was started
+  const toggleNow = useRef(toggle)
+  toggleNow.current = toggle
+
   // Leaving mid-beat still moves on, so coming back lands on the next exercise (but doesn't
   // pop the finish sheet over whatever screen you went to — that's still one tap on Finish).
-  useEffect(() => () => { if (advance.current) { clearTimeout(advance.current.id); advance.current.go() } }, [])
+  useEffect(() => {
+    here.current = true
+    return () => { here.current = false; if (advance.current) { clearTimeout(advance.current.id); advance.current.go() } }
+  }, [])
 
   const openUnit = k => {
     held.current = null
@@ -443,7 +451,7 @@ function ActiveWorkout() {
 
   const discard = () => confirmSheet({
     title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
-    onConfirm: () => { update(s => { s.active = null }); stopRest(); nav('/home') }
+    onConfirm: () => { update(s => { s.active = null }); stopRest(); useUI.getState().stopWork(); toTab('/home') }
   })
 
   // Live-presence heartbeat so the admin dashboard can show who's training now. Signed-in only —
@@ -475,7 +483,7 @@ function ActiveWorkout() {
 
   return <div className="narrow pk-workout">
     <div className="pk-wtop">
-      <button className="iconbtn" aria-label={t('Home')} onClick={() => nav('/home')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" aria-label={t('Home')} onClick={() => toTab('/home')}><Icon name="chevronLeft" /></button>
     </div>
     <div className="pk-whead">
       <div className="pk-wtitle"><span className="el"><Elapsed start={A.start} /></span><h1>{A.name}</h1></div>

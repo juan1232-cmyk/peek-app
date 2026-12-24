@@ -4,11 +4,11 @@ import { useState, useEffect, useRef } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { EXIDX } from '../lib/exercises.js'
-import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, isoOf, uid, MONTHS_LONG } from '../lib/format.js'
+import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, isoOf, uid, setCount, MONTHS_LONG } from '../lib/format.js'
 import { isLoadPR, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastEntryFor, setLabel, effortOf, previousSession } from '../lib/history.js'
 import { beep } from '../lib/sound.js'
 import { t, dateLocale } from '../lib/i18n.js'
-import { nav } from '../lib/nav.js'
+import { nav, toTab } from '../lib/nav.js'
 import Icon from '../components/Icon.jsx'
 import { Thumb } from '../components/Media.jsx'
 import Orb from '../components/Orb.jsx'
@@ -183,7 +183,7 @@ export function WorkoutRow({ w, onClick }) {
   const st = useStore(s => s.S)
   return <div className="item" onClick={onClick}>
     <div className="grow"><div className="tt">{w.name}</div>
-      <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), t('{0} sets', setsDone(w)), fmtVol(w.vol, st.unit)].join(' · ')}</div></div>
+      <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), setCount(setsDone(w)), fmtVol(w.vol, st.unit)].join(' · ')}</div></div>
     {w.prs && w.prs.length > 0 && <span className="pr"><Icon name="trophy" />{w.prs.length} PR</span>}
     <Icon name="chevronRight" className="chev" />
   </div>
@@ -222,6 +222,7 @@ function FinishPrompt({ done, total, onFinish, close }) {
   const complete = kind === 'complete'
   const orb = useRef(null)
   const [leaving, setLeaving] = useState(false)
+  const out = useRef(0)
   const lead = PROMPT[kind]
   // one dot per set; a very long session is squeezed to PIPS_MAX so the row stays a row
   const n = Math.min(total, PIPS_MAX)
@@ -236,8 +237,10 @@ function FinishPrompt({ done, total, onFinish, close }) {
     setLeaving(true)
     orb.current?.react('shy-downward', 1400)
     orb.current?.bump('sink')
-    setTimeout(() => { close(); onFinish() }, reduced() ? 0 : 900)
+    out.current = setTimeout(() => { close(); onFinish() }, reduced() ? 0 : 900)
   }
+  // backing out while Peek takes it in means staying
+  useEffect(() => () => clearTimeout(out.current), [])
   return <div className={'pk-fin ' + (complete ? 'complete' : 'early')}>
     <div className="pk-fin-stage">
       {complete && !reduced() && <Sparks k={0.55} />}
@@ -329,10 +332,10 @@ function FinishSummary({ w, lifts = [], next = [], feel, close }) {
     }
     return () => tm.forEach(clearTimeout)
   }, [])
-  const done = () => { close(); nav('/home') }
+  const done = () => { close(); toTab('/home') }
   // the system share sheet where there is one, the clipboard where there isn't
   const share = async () => {
-    const text = [w.name, ...durPart(w.end - w.start), t('{0} sets', setsDone(w))].join(' · ') + ' · ' + fmtVol(w.vol, unit)
+    const text = [w.name, ...durPart(w.end - w.start), setCount(setsDone(w))].join(' · ') + ' · ' + fmtVol(w.vol, unit)
     try {
       if (navigator.share) await navigator.share({ text })
       else { await navigator.clipboard.writeText(text); toast(t('Copied to clipboard')) }
@@ -452,5 +455,5 @@ function doFinishWorkout({ done, total }) {
   const routine = (after.routines || []).find(r => r.id === w.routineId)
   const next = w.entries.map(e => ({ id: e.id, ask: nextAsk(nextPrescription(after, { ...(e.target || {}), id: e.id }, routine)) }))
     .filter(n => n.ask).map(n => ({ id: n.id, ...n.ask }))
-  ui().openSheet(close => <FinishSummary w={w} lifts={lifts} next={next} feel={feel} close={close} />, { kind: 'full', locked: true })
+  ui().openSheet(close => <FinishSummary w={w} lifts={lifts} next={next} feel={feel} close={close} />, { kind: 'full', locked: true, onBack: close => { close(); toTab('/home') } })
 }

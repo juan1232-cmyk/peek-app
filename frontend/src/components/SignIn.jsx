@@ -19,7 +19,7 @@ const explain = e => ({
   over_request_rate_limit: t('Too many tries. Wait a minute and try again.'),
   confirm_required: t('Creating accounts isn’t switched on yet.'),
   signup_disabled: t('Creating accounts isn’t switched on yet.'),
-  email_address_invalid: t('Accounts aren’t available right now. You can keep using openGym on this device.')
+  email_address_invalid: t('Accounts aren’t available right now. You can keep using Peek on this device.')
 }[e.code])
 
 // Every way of signing in to a hosted account, in one place: a username and password, a button
@@ -63,7 +63,7 @@ export default function SignIn({ name = '', onDone, primaryClass = '', mode: fir
       </Button>)}
     </div>}
     {EMAIL_CODE && <CodeSignIn name={name} onDone={onDone} primaryClass={primaryClass} />}
-    {nothing && <div className="pk-actions"><div className="pk-note">{t('Accounts aren’t available right now. You can keep using openGym on this device.')}</div></div>}
+    {nothing && <div className="pk-actions"><div className="pk-note">{t('Accounts aren’t available right now. You can keep using Peek on this device.')}</div></div>}
   </>
 }
 

@@ -13,10 +13,19 @@ import Icon from '../components/Icon.jsx'
 import { Button, Switch } from '../components/ui.jsx'
 import { buildPlanBundle, parsePlan, mergePlan, printPlan } from '../lib/plan-share.js'
 import { PROGRAMS } from '../lib/programs.js'
-import { update, ui, toast } from './common.jsx'
+import { S, update, ui, toast, confirmSheet } from './common.jsx'
 
 /* ============================ starter plan ============================ */
 export function loadStarterPlan() {
+  // it takes over Monday, Wednesday and Friday; on a week that already has a plan, ask
+  const taken = [1, 3, 5].some(d => S().week[d])
+  if (!taken) { addStarterPlan(); return }
+  confirmSheet({
+    title: t('Load starter plan (PPL)'), confirmText: t('Load it'), onConfirm: addStarterPlan,
+    message: t('Mon, Wed and Fri switch to Push, Pull and Legs. Your own routines are kept.'),
+  })
+}
+function addStarterPlan() {
   const [push, pull, legs] = starterRoutines()
   update(st => {
     st.routines.push(push, pull, legs)
@@ -37,7 +46,7 @@ function PlanTools({ close }) {
   const exportFile = async () => {
     const bundle = buildPlanBundle(st, user?.name ? t('{0}’s plan', user.name) : '')
     const json = JSON.stringify(bundle, null, 2)
-    const name = 'opengym-plan-' + todayISO() + '.json'
+    const name = 'peek-plan-' + todayISO() + '.json'
     const blob = new Blob([json], { type: 'application/json' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
     close(); toast(t('Plan file saved — send it to a friend'))
@@ -56,7 +65,7 @@ function PlanTools({ close }) {
     <h3>{t('Share your plan')}</h3>
     <div className="muted small" style={{ marginBottom: 16 }}>{t('Send your routines to a friend, or put your week on paper.')}</div>
     <Button variant="primary" icon="upload" onClick={exportFile} disabled={!hasRoutines}>{t('Export plan file')}</Button>
-    <div className="dim small" style={{ margin: '7px 2px 0', lineHeight: 1.4 }}>{t('A small file a friend imports into their own openGym — routines only, none of your workouts or weigh-ins.')}</div>
+    <div className="dim small" style={{ margin: '7px 2px 0', lineHeight: 1.4 }}>{t('A small file a friend imports into their own Peek — routines only, none of your workouts or weigh-ins.')}</div>
     <div style={{ height: 12 }} />
     <Button variant="tinted" icon="download" onClick={() => { close(); printPlan(st, user?.name || '') }} disabled={!hasRoutines}>{t('Print / Save as PDF')}</Button>
     <div className="dim small" style={{ margin: '7px 2px 0', lineHeight: 1.4 }}>{t('A clean one-page-per-plan printout — no exercise ever splits across a page.')}</div>
@@ -94,7 +103,7 @@ function PlanImport({ bundle, close }) {
         ? ' · ' + t(bundle.scheduledDays === 1 ? 'scheduled on {0} day' : 'scheduled on {0} days', bundle.scheduledDays)
         : ''}
     </div>
-    {bundle.note && <div className="small" style={{ marginBottom: 14, lineHeight: 1.45, whiteSpace: 'pre-line' }}>{bundle.note}</div>}
+    {bundle.note && <div className="small selectable" style={{ marginBottom: 14, lineHeight: 1.45, whiteSpace: 'pre-line' }}>{bundle.note}</div>}
     <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('These are added as new routines — nothing you already have is changed.')}</div>
     {bundle.dropped > 0 && <div className="small" style={{ color: 'var(--yellow)', marginBottom: 14, lineHeight: 1.4 }}>
       {t(bundle.dropped === 1

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
 import { allExercises } from '../lib/exercises.js'
 import { searchExercises, browseOrder, usageOf, recentIds, muscleChips, matchesMuscle } from '../lib/pick.js'
@@ -8,14 +8,19 @@ import { exerciseDetailSheet, customExSheet, muscleLine, chipLabel } from '../sh
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 
+// The search and filters outlive the screen: looking at an exercise and coming back must land on
+// the same list, or App's remembered scroll position points at nothing.
+let kept = { q: '', mu: '', eq: '', shown: 40 }
+
 // The same bare layout as the exercise picker: search, one row of muscles, the list —
 // what you train first, then the staple lifts. Tapping a row opens the exercise.
 export default function Library() {
   const S = useStore(s => s.S)
-  const [q, setQ] = useState('')
-  const [mu, setMu] = useState('')
-  const [eq, setEq] = useState('')          // '' = any kit, else an equipment name
-  const [shown, setShown] = useState(40)
+  const [q, setQ] = useState(kept.q)
+  const [mu, setMu] = useState(kept.mu)
+  const [eq, setEq] = useState(kept.eq)          // '' = any kit, else an equipment name
+  const [shown, setShown] = useState(kept.shown)
+  useEffect(() => { kept = { q, mu, eq, shown } }, [q, mu, eq, shown])
   const all = allExercises(S)
   // Hevy's second filter: the kit, most exercises first, so "barbell, dumbbell, cable…" lead and
   // the one-off tire and hammer trail. Counted over the whole library, not the current muscle,
@@ -31,7 +36,8 @@ export default function Library() {
   return <>
     <div className="hdr"><div><h1>{t('Exercises')}</h1></div></div>
     <div className="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-      <input className="input" placeholder={t('Search')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} />
+      <input className="input" placeholder={t('Search')} aria-label={t('Search')} enterKeyHint="search" autoCorrect="off" autoCapitalize="none" spellCheck="false" value={q}
+        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onChange={e => { setQ(e.target.value); setShown(40) }} />
       {q && <button className="search-x" aria-label={t('Clear')} onClick={() => { setQ(''); setShown(40) }}><Icon name="xmark" /></button>}</div>
     <div className="chips" style={{ margin: '12px 0 8px' }}>
       <button className={'chip nocap' + (!mu ? ' on' : '')} onClick={() => { setMu(''); setShown(40) }}>{t('All muscles')}</button>
