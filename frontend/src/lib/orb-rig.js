@@ -16,7 +16,9 @@ const PERSPECTIVE = 0.57
 // the sphere's own outline, which perspective puts slightly outside its radius
 const RIM = R * CAMERA / Math.sqrt(CAMERA * CAMERA - (R * PERSPECTIVE) ** 2)
 export const EX = {
-  'neutral':              { h: [0, 0, 0],               l: [20, 50, -7, 0],          r: [20, 50, -7, 0],           sp: 35 },
+  // ours, not the JSON's: its neutral had thin eyes 35 apart, where every other face has them
+  // 50 to 71 apart, and dead centre on a circle that read as a pause button
+  'neutral':              { h: [4, 0, 0],               l: [30, 60, 0, 0],           r: [30, 60, 0, 0],            sp: 66 },
   'attentive-left':       { h: [1.43, 6.19, 10.56],     l: [23.84, 58.13, 0, 0],     r: [23.84, 58.13, 0, 0],      sp: 56.8 },
   'upward-side-glance':   { h: [7.3, 27.8, -16.1],      l: [22.5, 42.38, -20.5, 0],  r: [22.5, 42.38, -20.5, 0],   sp: 54.3 },
   'gentle-downward-gaze': { h: [-6.08, -11.04, -13.97], l: [23.05, 58.69, 0, 0],     r: [23.05, 58.69, 0, 0],      sp: 56.2 },
