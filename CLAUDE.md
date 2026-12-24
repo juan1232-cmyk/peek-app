@@ -4,9 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working in this
 
 ## What this is
 
+**The app is called Peek**, like its character. "openGym" is the project it was forked from and
+remains only where it is an identifier or a credit: the `opengym_plan` key in plan files, the
+`users.opengym.invalid` account domain, cache and Docker names, NOTICE. Renaming the first two
+would break existing plan files and sign-ins.
+
 A self-hosted gym & bodyweight tracker (React + Node), forked to become a personal project —
 diverging on purpose, not tracking upstream for PRs. `origin` is
-`juan1232-cmyk/openGym`; `upstream` is `arvids-unavailable/openGym`, kept only as a reference
+`juan1232-cmyk/peek-app`; `upstream` is `arvids-unavailable/openGym`, kept only as a reference
 for pulling in upstream fixes/features, not for sending PRs back.
 
 **Provenance, read once so it doesn't get re-investigated:** every doc in this repo (README,

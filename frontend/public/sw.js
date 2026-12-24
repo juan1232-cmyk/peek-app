@@ -1,4 +1,4 @@
-/* openGym service worker.
+/* Peek service worker.
    Page: network, but the saved copy if the network takes over 3s — gym wifi that is connected and
    dead used to mean staring at a blank screen. Hashed build files and exercise pictures never
    change under one name, so they come from the cache first. */
@@ -20,7 +20,7 @@ self.addEventListener('activate', e => {
 })
 self.addEventListener('push', e => {
   const data = e.data ? e.data.json() : {}
-  e.waitUntil(self.registration.showNotification(data.title || 'openGym', {
+  e.waitUntil(self.registration.showNotification(data.title || 'Peek', {
     body: data.body || '',
     icon: 'icon-512.png',
     badge: 'icon-180.png',

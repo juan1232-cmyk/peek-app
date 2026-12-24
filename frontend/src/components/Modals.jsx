@@ -36,7 +36,7 @@ class SheetGuard extends Component {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
   componentDidCatch(err) {
-    console.error('openGym sheet error:', err)
+    console.error('Peek sheet error:', err)
     this.props.close()
     useUI.getState().toast(t('Something went wrong'))
   }
