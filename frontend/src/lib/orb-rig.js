@@ -16,9 +16,9 @@ const PERSPECTIVE = 0.57
 // the sphere's own outline, which perspective puts slightly outside its radius
 const RIM = R * CAMERA / Math.sqrt(CAMERA * CAMERA - (R * PERSPECTIVE) ** 2)
 export const EX = {
-  // ours, not the JSON's: its neutral had thin eyes 35 apart, where every other face has them
-  // 50 to 71 apart, and dead centre on a circle that read as a pause button
-  'neutral':              { h: [4, 0, 0],               l: [30, 60, 0, 0],           r: [30, 60, 0, 0],            sp: 66 },
+  // The face it rests on. Fitted to the Grok Bot logo, not taken from the JSON, whose neutral
+  // looks dead ahead: two upright bars centred on a circle read as a pause button.
+  'neutral':              { h: [13.3, 31.1, -34.1],     l: [28.5, 62.6, 2.7, 0],     r: [28.5, 62.6, 2.7, 0],      sp: 70.2 },
   'attentive-left':       { h: [1.43, 6.19, 10.56],     l: [23.84, 58.13, 0, 0],     r: [23.84, 58.13, 0, 0],      sp: 56.8 },
   'upward-side-glance':   { h: [7.3, 27.8, -16.1],      l: [22.5, 42.38, -20.5, 0],  r: [22.5, 42.38, -20.5, 0],   sp: 54.3 },
   'gentle-downward-gaze': { h: [-6.08, -11.04, -13.97], l: [23.05, 58.69, 0, 0],     r: [23.05, 58.69, 0, 0],      sp: 56.2 },
@@ -51,9 +51,9 @@ export const EX = {
   'uneasy-left':           { h: [-12.3, -17.6, 5.91],    l: [20.61, 47.77, 0, 23.52],   r: [20.61, 47.77, 0, -24.04], sp: 54.9,
                              c: { body: '#adc3ff' }, m: 'drift' }
 }
-export const POOL = ['upward-side-glance', 'curious-left', 'attentive-left', 'downward-gaze', 'gentle-downward-gaze', 'small-attentive', 'far-right-glance', 'neutral']
+export const POOL = ['neutral', 'upward-side-glance', 'curious-left', 'attentive-left', 'downward-gaze', 'gentle-downward-gaze', 'small-attentive', 'far-right-glance']
 // for an orb hanging above the content (the welcome screens): it looks down at what you read
-export const DOWN = ['downward-gaze', 'gentle-downward-gaze', 'curious-left', 'small-attentive', 'neutral', 'attentive-left']
+export const DOWN = ['downward-gaze', 'gentle-downward-gaze', 'curious-left', 'small-attentive', 'attentive-left']
 // A mood is a pool the orb wanders through, how long it holds each look, and how often it
 // blinks — the JSON's named animations, with a few pools widened so a mood doesn't loop
 // visibly. `angry` is the only way into angry-brows (the red one), and it only lands there
@@ -140,6 +140,8 @@ export function createOrbRig(opts) {
     if (nl !== look) { look = nl; opts.onLook && opts.onLook(nl && nl.c || null, nl && nl.m || null) }
   }
   const pick = () => {
+    // a pool with the resting face in it comes back to it after every glance
+    if (cur !== 'neutral' && pool.includes('neutral')) return 'neutral'
     const o = pool.filter(n => n !== cur)
     return o[Math.floor(Math.random() * o.length)] || cur
   }
