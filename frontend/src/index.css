@@ -178,6 +178,13 @@ input,textarea,[contenteditable],.steps-list,.selectable{-webkit-user-select:tex
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   padding:calc(var(--sat) + 8px) max(var(--pad),calc((100% - var(--app-w))/2)) calc(128px + var(--sab));
 }
+/* Always one pixel to scroll. An iPhone hands a drag on a screen with nothing to scroll to the page
+   behind it, and the whole app, tab bar included, stretches along with the finger. */
+#app::before{content:'';position:absolute;top:0;left:0;width:1px;height:calc(100% + 1px);pointer-events:none}
+/* the bars along the bottom take taps, never drags: pulling on one must not pull the page */
+#tabbar,.pk-dock,#timer{touch-action:none}
+/* the keyboard covers these in a native app; here iOS slides them up the screen (lib/viewport.js) */
+html.typing :is(#tabbar,.pk-dock){visibility:hidden}
 /* a sheet is open: freeze the screen behind it without losing its scroll position */
 html.sheet-open #app{overflow-y:hidden}
 /* while the rest timer floats above the tab bar, keep its height scrollable-past

@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import { setLang } from './lib/i18n.js'
 import { useStore } from './store/useStore.js'
+import { bindViewport } from './lib/viewport.js'
 import './index.css'
+
+bindViewport()
 
 // The words first, then the screen: drawn at once, the app opened in English and flipped to your
 // language a moment later. Not held up for long, though — a slow network still gets the app.
