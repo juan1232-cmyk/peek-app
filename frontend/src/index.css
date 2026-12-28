@@ -1425,14 +1425,15 @@ button.pk-tile:active{background:var(--surface-2)}
 
 /* What scrolls past the bars at the bottom melts away: a floating bar leaves the page showing round
    and under it, which pulls the eye. Blur alone still shows moving shapes, so the page's own colour
-   comes in with it; the mask is what keeps the top edge from being a line. (Tried: a solid bar flat
+   comes in with it. It starts at the bar's own top edge, never above it, and comes in behind the bar,
+   so there is no line in the gaps either side. (Tried: a solid bar flat
    against the edge. Clean, but a heavy black slab.) */
 .bar-fade{
   position:fixed;left:0;right:0;bottom:0;z-index:49;pointer-events:none;
-  height:calc(var(--sab) + 126px);
-  background:linear-gradient(to top,var(--bg) 25%,color-mix(in srgb,var(--bg) 72%,transparent) 65%,transparent);
+  height:calc(var(--sab) + 82px);
+  background:linear-gradient(color-mix(in srgb,var(--bg) 70%,transparent),var(--bg) 56px);
   backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
-  -webkit-mask-image:linear-gradient(to top,#000 62%,transparent);mask-image:linear-gradient(to top,#000 62%,transparent);
+  -webkit-mask-image:linear-gradient(transparent,#000 44px);mask-image:linear-gradient(transparent,#000 44px);
 }
 /* tab bar: the design's floating black pill. The design had labels alone; five of them side by
    side don't fit a phone in any language ("Exercis…"), so each has a small icon above it. The app keeps its own five
