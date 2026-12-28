@@ -11,7 +11,7 @@ import { Button, Slider } from '../components/ui.jsx'
 export const S = () => useStore.getState().S
 export const update = (...a) => useStore.getState().update(...a)
 export const ui = () => useUI.getState()
-export const toast = m => ui().toast(m)
+export const toast = (m, act) => ui().toast(m, act)
 export const snd = () => S().sound
 
 /* ============================ custom confirm dialog ============================ */

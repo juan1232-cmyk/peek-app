@@ -1,4 +1,4 @@
-// openGym control set.
+// Peek control set.
 //
 // Every input in the app is built here rather than styled on top of a native
 // widget. Native controls are the single loudest "unfinished" tell: a checkbox
@@ -46,6 +46,9 @@ export function NumberField({ value, onChange, decimal = true, nullable = false,
       onFocus={e => e.target.select()}
       onChange={e => commit(e.target.value)}
       onBlur={() => { setDraft(null); committed.current = null }}
+      // the keyboard's Done key puts the keyboard away
+      enterKeyHint="done"
+      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
       {...rest}
     />
   )

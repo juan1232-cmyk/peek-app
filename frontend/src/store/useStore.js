@@ -41,12 +41,20 @@ export const DEF = {
 }
 const clone = o => JSON.parse(JSON.stringify(o))
 
+// A first visit opens in the phone's own language, but only one that is translated all the way
+// through: the others still fall back to English here and there (Settings offers them all).
+const COMPLETE = ['es']
+export const phoneLang = (nav = globalThis.navigator) => {
+  const l = (nav?.language || 'en').slice(0, 2).toLowerCase()
+  return COMPLETE.includes(l) ? l : 'en'
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) return Object.assign(clone(DEF), JSON.parse(raw))
   } catch (e) { /* ignore */ }
-  return clone(DEF)
+  return Object.assign(clone(DEF), { lang: phoneLang() })
 }
 
 // Whether a signed-in profile should be walked through the onboarding: nothing planned, nothing logged,
@@ -55,13 +63,19 @@ const needsGoals = (st, ready, pulling) => ready && !pulling && !st.goal && !(st
 
 export const useStore = create((set, get) => {
   let pushTm = null
+  let warned = false   // said once that this device can't save
   let booting = null   // React StrictMode runs the boot effect twice; the second run must not race the first
 
   const persist = (S, push = true) => {
     S._ts = Date.now()
     registerCustom(S.customEx)
-    localStorage.setItem(KEY, JSON.stringify(S))
+    // A full or blocked storage throws. The set you just ticked must still show as ticked (and
+    // still sync), so the state moves on regardless and `saveFailed` lets App say so, once.
+    let saved = true
+    try { localStorage.setItem(KEY, JSON.stringify(S)) } catch { saved = false }
     set({ S })
+    if (saved) warned = false
+    else if (!warned) { warned = true; set({ saveFailed: Date.now() }) }
     if (push && get().user) {
       clearTimeout(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
@@ -85,13 +99,14 @@ export const useStore = create((set, get) => {
     localStorage.removeItem('gym_guest')
     localStorage.removeItem('gym_dirty')
     localStorage.removeItem(KEY)
-    persist(clone(DEF), false)
+    persist(Object.assign(clone(DEF), { lang: get().S.lang }), false)
   }
 
   return {
     S: (() => { const s = loadState(); registerCustom(s.customEx); return s })(),
     user: (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })(),
     ready: false,
+    saveFailed: 0,       // when a save to this device last failed; 0 = never
 
     // Mutate a draft of S via producer fn, then persist + schedule sync.
     update(mut, push = true) {

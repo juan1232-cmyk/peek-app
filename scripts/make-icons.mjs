@@ -1,6 +1,11 @@
-// The app icon: Peek looking up at a peak. One drawing, three palettes.
+// The app icon: Peek's resting face on green.
 //
-//   dark  - the shipped icon (frontend/public/icon-180.png, icon-512.png)
+//   green - the shipped icon (frontend/public/icon-180.png, icon-512.png), its eyes drawn by
+//           the app's own rig so the icon can't drift from the character
+//
+// And the one before it, kept as artwork: Peek looking up at a peak, in three palettes.
+//
+//   dark  - white Peek on a dark page
 //   light - the same drawing with the page and Peek swapped
 //   gray  - dark with the mountain desaturated, for iOS's tinted home-screen mode. iOS
 //           tints by luminance, so what matters is that bg / mountain / Peek land on three
@@ -12,7 +17,7 @@
 //   SHARP_DIR=/path/to/scratch node scripts/make-icons.mjs
 // Without it only the SVGs are written.
 //
-// Coordinates are in the 360-unit space the artwork was traced in (circle and eyes fitted
+// The mountain's coordinates are in the 360-unit space the artwork was traced in (circle and eyes fitted
 // to the reference PNG, mountain edges and snow line measured from it). The mountain is a
 // symmetric triangle (edges at about +-0.70 x per y) whose right edge runs off the canvas
 // and whose base sits behind Peek, so the polygon is extended past both. The snow cap's
@@ -21,6 +26,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { EX, eyeOutline } from '../frontend/src/lib/orb-rig.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = join(root, 'assets', 'icons')
@@ -45,9 +51,22 @@ const svg = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" 
 </svg>
 `
 
+// Peek fills three quarters of the square: clear of Android's circular crop, and of the round
+// one a profile picture gets.
+const BALL = 135
+const eye = (e, side) => 'M' + eyeOutline(e[side < 0 ? 'l' : 'r'], side, e.sp, e.h)
+  .map(p => p.map(v => (180 + v * BALL).toFixed(2)).join(' ')).join('L') + 'Z'
+const face = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="1024" height="1024">
+  <rect width="360" height="360" fill="#1db36b"/>
+  <circle cx="180" cy="180" r="${BALL}" fill="#121211"/>
+  <path d="${eye(EX.neutral, -1)}${eye(EX.neutral, 1)}" fill="#f1f0ec"/>
+</svg>
+`
+
+const ICONS = { green: face, ...Object.fromEntries(Object.entries(PALETTES).map(([name, c]) => [name, svg(c)])) }
 mkdirSync(outDir, { recursive: true })
-for (const [name, c] of Object.entries(PALETTES)) writeFileSync(join(outDir, `icon-${name}.svg`), svg(c))
-console.log('wrote assets/icons/icon-{dark,light,gray}.svg')
+for (const [name, art] of Object.entries(ICONS)) writeFileSync(join(outDir, `icon-${name}.svg`), art)
+console.log('wrote assets/icons/icon-{green,dark,light,gray}.svg')
 
 let sharp
 try {
@@ -57,9 +76,9 @@ try {
   process.exit(0)
 }
 const png = (name, size, file) =>
-  sharp(Buffer.from(svg(PALETTES[name])), { density: 384 }).resize(size, size).png({ compressionLevel: 9 }).toFile(file)
+  sharp(Buffer.from(ICONS[name]), { density: 384 }).resize(size, size).png({ compressionLevel: 9 }).toFile(file)
 
-for (const name of Object.keys(PALETTES)) await png(name, 1024, join(outDir, `icon-${name}-1024.png`))
-await png('dark', 512, join(pubDir, 'icon-512.png'))
-await png('dark', 180, join(pubDir, 'icon-180.png'))
+for (const name of Object.keys(ICONS)) await png(name, 1024, join(outDir, `icon-${name}-1024.png`))
+await png('green', 512, join(pubDir, 'icon-512.png'))
+await png('green', 180, join(pubDir, 'icon-180.png'))
 console.log('wrote assets/icons/*-1024.png and frontend/public/icon-{180,512}.png')

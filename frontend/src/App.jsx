@@ -1,12 +1,14 @@
-import { useEffect, useRef } from 'react'
-import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { useStore, needsGoals } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { ACCENTS } from './lib/format.js'
 import { setLang, useLang, t } from './lib/i18n.js'
-import { setNav } from './lib/nav.js'
+import { setNav, noteRoute } from './lib/nav.js'
+import { bindSheetHistory } from './lib/sheet-history.js'
+import { saveScroll, scrollFor } from './lib/scroll-memory.js'
 import { routeDir } from './lib/transition.js'
 import { useWakeLock } from './lib/wakelock.js'
 import { startFlow } from './sheets.jsx'
@@ -31,6 +33,12 @@ import Settings from './views/Settings.jsx'
 import Admin from './views/Admin.jsx'
 
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
+// the phone's Back closes the open sheet before it leaves the screen
+bindSheetHistory({
+  sheets: () => useUI.getState().sheets.length,
+  back: () => useUI.getState().backSheet(),
+  onChange: fn => useUI.subscribe((s, was) => { if (s.sheets !== was.sheets) fn() }),
+})
 
 // The skin sits on top of the theme (see index.css), so the status-bar colour follows the
 // skin when there is one — a light Peek page under a black status bar reads as a gap.
@@ -64,7 +72,9 @@ function Shell() {
   const isGuest = useStore(s => s.isGuest())
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   const authed = user || isGuest
-  useEffect(() => { setNav(navigate) }, [navigate])
+  // both before paint: a tap can't land before the router is reachable or the route is noted
+  useLayoutEffect(() => { setNav(navigate) }, [navigate])
+  useLayoutEffect(() => { noteRoute(loc.pathname) }, [loc])
   const onboarding = !!authed && needsGoals(S, ready, pulling)
   const cur = loc.pathname.split('/')[1] || 'home'
   const skin = skinFor()
@@ -72,7 +82,7 @@ function Shell() {
   // Home in its place (the session keeps running; Home and the Start tab both say Resume).
   // An exercise's screen is a drill-down with its own ‹, drawn without one too.
   const hideTabs = onboarding || (cur === 'workout' && !!S.active) || cur === 'exercise'
-  useEffect(() => {
+  useLayoutEffect(() => {
     const apply = () => applyPrefs(S.appearance, S.accent, skin, hideTabs)
     apply()
     // on 'system', flipping the phone to dark at night re-skins the open app, not just the next launch
@@ -83,13 +93,16 @@ function Shell() {
   }, [S.appearance, S.accent, skin, hideTabs])
   useEffect(() => { setLang(S.lang || 'en') }, [S.lang])
   useEffect(() => { document.documentElement.lang = S.lang || 'en' }, [langV, S.lang])
-  // no scroll reset needed on route change: #app is the scroller and is keyed on the
-  // pathname below, so every tab/route gets a fresh one that starts at the top
+  // #app is the scroller and is keyed on the pathname below, so every route gets a fresh one
+  // that starts at the top; this puts it back where you were when that's what you'd expect
+  const isBack = useNavigationType() === 'POP'
+  const app = useRef(null)
+  useLayoutEffect(() => { if (app.current) app.current.scrollTop = scrollFor(loc.pathname, last.current.from, isBack) }, [loc.pathname])
   // worked out during render so the re-keyed #app mounts with the right class; idempotent
   // per pathname, so StrictMode's second render reads back the same direction
-  const last = useRef({ path: null, dir: 'fade' })
+  const last = useRef({ path: null, from: null, dir: 'fade' })
   if (last.current.path !== loc.pathname) {
-    last.current = { path: loc.pathname, dir: routeDir(last.current.path, loc.pathname) }
+    last.current = { path: loc.pathname, from: last.current.path, dir: routeDir(last.current.path, loc.pathname) }
   }
   // bound to the workout, not to the route — checking Stats mid-session keeps the screen on
   useWakeLock(!!S.active && S.keepAwake !== false)
@@ -105,7 +118,7 @@ function Shell() {
     <>
       {/* keyed on the route: a view that throws is contained, and switching tabs
           re-mounts the boundary, so the tab bar is always a way out */}
-      <div id="app" className={'vt-' + last.current.dir} key={loc.pathname}>
+      <div id="app" ref={app} className={'vt-' + last.current.dir} key={loc.pathname} onScroll={e => { if (e.target === e.currentTarget) saveScroll(loc.pathname, e.currentTarget.scrollTop) }}>
         <ErrorBoundary>
           {/* keyed on auth: signing in to an empty account starts it over at the goal question */}
           {!authed || onboarding ? <Onboarding key={user ? 'in' : 'out'} /> : (
@@ -151,10 +164,19 @@ function useSignInReturn() {
   }, [pending])
 }
 
+// Storage that is full or blocked: the app keeps going in memory, but closing it would lose what
+// was logged since, so say so.
+function useSaveWarning() {
+  const at = useStore(s => s.saveFailed)
+  useEffect(() => { if (at) useUI.getState().toast(t('This device is out of storage — changes may not be saved.')) }, [at])
+}
+
 export default function App() {
   const boot = useStore(s => s.boot)
   useEffect(() => { boot() }, [boot])
+  useEffect(() => { useUI.getState().resumeRest() }, [])
   useSignInReturn()
+  useSaveWarning()
   return (
     <HashRouter>
       <Shell />

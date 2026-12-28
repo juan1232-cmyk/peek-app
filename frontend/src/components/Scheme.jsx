@@ -2,7 +2,7 @@
 // twice: as pills on every exercise in the routine editor, so the whole plan is adjusted
 // from one screen, and as chip rows in the exercise sheet.
 import { useState } from 'react'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum, setCount } from '../lib/format.js'
 import { isBw, repRangeOf } from '../lib/history.js'
 import { SET_CHOICES, REP_CHOICES, withRepRange } from '../lib/scheme.js'
 import { t } from '../lib/i18n.js'
@@ -82,9 +82,9 @@ export function SchemePills({ cfg, unit, onChange }) {
   const bw = isBw(cfg)
   const stop = fn => e => { e.stopPropagation(); fn() }
   return <div className="pills">
-    <button className="pill" onClick={stop(() => setsSheet(cfg, onChange))}>{t('{0} sets', cfg.sets || 1)}</button>
-    <button className="pill" onClick={stop(() => repsSheet(cfg, onChange))}>{t('{0} reps', repsLabel(lo, hi))}</button>
+    <button className="pill" onClick={stop(() => setsSheet(cfg, onChange))}>{setCount(cfg.sets || 1)}</button>
+    <button className="pill" onClick={stop(() => repsSheet(cfg, onChange))}>{t(hi === 1 ? '{0} rep' : '{0} reps', repsLabel(lo, hi))}</button>
     <button className="pill" onClick={stop(() => weightSheet(cfg, unit, onChange))}>
-      {cfg.weight > 0 ? (bw ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit : bw ? t('Bodyweight') : '0 ' + unit}</button>
+      {cfg.weight > 0 ? (bw ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit : bw ? t('Bodyweight') : t('Set weight')}</button>
   </div>
 }

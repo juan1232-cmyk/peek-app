@@ -30,6 +30,7 @@ export const fmtNum = n => (Math.round(n * 10) / 10).toLocaleString(dateLocale()
 // "7'535 kg" — two numbers you can't compare at a glance.
 export const fmtVol = (v, unit) => fmtNum(v) + ' ' + unit
 // Plural forms are not automatic when the English string is the key.
+export const setCount = n => t(n === 1 ? '{0} set' : '{0} sets', n)
 export const exCount = n => t(n === 1 ? '{0} exercise' : '{0} exercises', n)
 
 export function weekKey(d) {

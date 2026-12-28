@@ -12,6 +12,13 @@ const pushRestTimer = sec => { if (SERVER_EXTRAS && useStore.getState().user) ap
 const cancelPushRestTimer = () => { if (SERVER_EXTRAS && useStore.getState().user) api('/api/push/rest-timer/cancel', { method: 'POST', body: '{}' }).catch(() => {}) }
 
 let toastTm = null
+let sheetN = 0
+
+// The rest countdown outlives the page: iOS drops a home-screen app from memory while you're in
+// another one, and coming back to a rest that has vanished means guessing. Its own key, not the
+// profile — it belongs to this device and is worthless in ten minutes.
+const REST_KEY = 'gym_rest'
+const saveRest = tm => { try { tm ? localStorage.setItem(REST_KEY, JSON.stringify({ total: tm.total, endsAt: tm.endsAt })) : localStorage.removeItem(REST_KEY) } catch { /* storage full or blocked */ } }
 let timerInt = null
 let timerTick = null
 let workInt = null
@@ -19,31 +26,54 @@ let workTick = null
 let workDone = null
 
 export const useUI = create((set, get) => ({
-  sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center'|'full', locked, className }
+  sheets: [],          // { id, n, render:(close)=>JSX, kind:'sheet'|'center'|'full', locked, className, onBack }
   toastMsg: '',
+  toastAct: null,      // { label, fn } — the button on a toast that can be undone
   timer: null,         // rest countdown between sets — { left, total, endsAt }
   work: null,          // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label }
 
-  openSheet(render, { kind = 'sheet', locked = false, className = '' } = {}) {
+  openSheet(render, { kind = 'sheet', locked = false, className = '', onBack = null } = {}) {
     const id = uid()
-    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, className }] }))
+    set(s => ({ sheets: [...s.sheets, { id, n: ++sheetN, render, kind, locked, className, onBack }] }))
     const close = () => get().closeSheet(id)
     return { id, close, lock: v => set(s => ({ sheets: s.sheets.map(x => x.id === id ? { ...x, locked: v } : x) })) }
   },
   closeSheet(id) { set(s => ({ sheets: s.sheets.filter(x => x.id !== id) })) },
-  closeAll() { set({ sheets: [] }) },
+  // Back on the top sheet: its own answer if it has one, else close it — unless it is locked,
+  // which means it is waiting for a choice.
+  backSheet() {
+    const top = get().sheets[get().sheets.length - 1]
+    if (!top) return
+    if (top.onBack) top.onBack(() => get().closeSheet(top.id))
+    else if (!top.locked) get().closeSheet(top.id)
+  },
 
-  toast(msg) {
-    set({ toastMsg: msg })
+  // `act` adds a button ({ label, fn }), for taking back what was just done; it stays up longer
+  // since it has to be read and reached.
+  toast(msg, act = null) {
+    set({ toastMsg: msg, toastAct: act })
     clearTimeout(toastTm)
-    toastTm = setTimeout(() => set({ toastMsg: '' }), 2200)
+    toastTm = setTimeout(() => set({ toastMsg: '', toastAct: null }), act ? 5000 : 2200)
   },
 
   startRest(sec) {
     get().stopRest()
-    const endsAt = Date.now() + sec * 1000
-    set({ timer: { left: sec, total: sec, endsAt } })
+    get().runRest({ left: sec, total: sec, endsAt: Date.now() + sec * 1000 })
     pushRestTimer(sec)
+  },
+  // Pick a rest back up after a reload; one that ran out meanwhile is just gone. The server still
+  // has its push scheduled, so nothing is sent.
+  resumeRest() {
+    if (get().timer) return
+    let tm = null
+    try { tm = JSON.parse(localStorage.getItem(REST_KEY)) } catch { /* nothing usable */ }
+    const left = tm ? Math.round((tm.endsAt - Date.now()) / 1000) : 0
+    if (left > 0 && left <= tm.total && useStore.getState().S.active) get().runRest({ left, total: tm.total, endsAt: tm.endsAt })
+    else saveRest(null)
+  },
+  runRest(timer) {
+    set({ timer })
+    saveRest(timer)
     timerTick = () => {
       const tm = get().timer
       if (!tm) return
@@ -67,7 +97,9 @@ export const useUI = create((set, get) => ({
     // taking off more than is left means "I'm ready now" — same as skipping, and it keeps a
     // negative duration out of both the progress bar and the server-side push schedule
     if (left <= 0) { get().stopRest(); return }
-    set({ timer: { ...tm, left, total: tm.total + sec, endsAt: tm.endsAt + sec * 1000 } })
+    const next = { ...tm, left, total: tm.total + sec, endsAt: tm.endsAt + sec * 1000 }
+    set({ timer: next })
+    saveRest(next)
     pushRestTimer(left)
   },
   stopRest() {
@@ -75,6 +107,7 @@ export const useUI = create((set, get) => ({
     if (timerTick) document.removeEventListener('visibilitychange', timerTick); timerTick = null
     if (get().timer) cancelPushRestTimer()
     set({ timer: null })
+    saveRest(null)
   },
 
   /* ---- work timer (issue #16) ----

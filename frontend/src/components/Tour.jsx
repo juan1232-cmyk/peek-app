@@ -50,7 +50,7 @@ export default function Tour() {
       // a look stop's target goes to the top, under the progress bar, so the bottom of the
       // screen stays free for Peek and its bubble
       const top = (document.querySelector('.tour-top')?.getBoundingClientRect().bottom || 50) + 16
-      if (el && stop.kind === 'look') scrollBy(0, el.getBoundingClientRect().top - top)
+      if (el && stop.kind === 'look') document.getElementById('app')?.scrollBy(0, el.getBoundingClientRect().top - top)
       const r = el && el.getBoundingClientRect()
       setRect(r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null)
     }
