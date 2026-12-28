@@ -528,6 +528,7 @@ function ActiveWorkout() {
     <button className="pk-link pk-discard" onClick={discard}>{t('Discard workout')}</button>
 
     {/* while a rest or a timed set runs, the timer bar (RestTimer) sits exactly here instead */}
+    <div className="bar-fade" />
     {!resting && <div className="pk-dock">
       {/* keyed on the set it points at, so the line visibly turns over when it changes */}
       <div className="txt" key={nx ? nx.entry + ':' + nx.set : 'end'}>

@@ -78,7 +78,8 @@ export default function TabBar({ onStart }) {
     </button>
   )
 
-  return (
+  return <>
+    <div className="bar-fade" />
     <nav id="tabbar" ref={bar}>
       <span className="tb-pill" ref={pill} aria-hidden="true" />
       <Tab k="home" icon="house" to="/home" label={t('Home')} />
@@ -89,5 +90,5 @@ export default function TabBar({ onStart }) {
       <Tab k="stats" icon="chart" to="/stats" label={t('Stats')} />
       <Tab k="library" icon="list" to="/library" label={t('Exercises')} />
     </nav>
-  )
+  </>
 }

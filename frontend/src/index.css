@@ -60,8 +60,6 @@
   --fast:140ms; --med:220ms;
 
   --sab:env(safe-area-inset-bottom,0px);
-  /* 64 of tabs, then the home indicator's strip less the 10 the tabs' own margin already gives */
-  --tabbar-h:calc(54px + max(10px,var(--sab)));
   --sat:env(safe-area-inset-top,0px);
 }
 
@@ -186,7 +184,7 @@ input,textarea,[contenteditable],.steps-list,.selectable{-webkit-user-select:tex
 /* the bars along the bottom take taps, never drags: pulling on one must not pull the page */
 #tabbar,.pk-dock,#timer{touch-action:none}
 /* the keyboard covers these in a native app; here iOS slides them up the screen (lib/viewport.js) */
-html.typing :is(#tabbar,.pk-dock){visibility:hidden}
+html.typing :is(#tabbar,.pk-dock,.bar-fade){visibility:hidden}
 /* a sheet is open: freeze the screen behind it without losing its scroll position */
 html.sheet-open #app{overflow-y:hidden}
 /* while the rest timer floats above the tab bar, keep its height scrollable-past
@@ -1106,8 +1104,7 @@ h4.sec{
   --ink:#262624; --ink-2:#3a3a36; --on-ink:#f3f2ee; --on-ink-2:#a9a8a1;
   --orb:#0b0b0b; --orb-eye:#f3f2ee;
 }
-:root[data-skin="peek"][data-theme="dark"] :is(.pk-dock,#timer){box-shadow:inset 0 0 0 1px #34342f,0 12px 34px -12px rgba(0,0,0,.8)}
-:root[data-skin="peek"][data-theme="dark"] #tabbar{box-shadow:inset 0 1px #34342f}
+:root[data-skin="peek"][data-theme="dark"] :is(#tabbar,.pk-dock,#timer){box-shadow:inset 0 0 0 1px #34342f,0 12px 34px -12px rgba(0,0,0,.8)}
 :root[data-skin="peek"] body{font-family:var(--font)}
 
 /* green as text reads through --acc-ink; green as a fill keeps --acc */
@@ -1426,15 +1423,24 @@ button.pk-tile:active{background:var(--surface-2)}
 .pk-row .l span{font-size:13px;color:var(--label-2)}
 .pk-row .v{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--label);flex:none}
 
-/* tab bar: solid, and flat against the bottom edge. The design floated it as a pill, but the page
-   showed round and under it while scrolling, which no native bar does. The design had labels alone; five of them side by
+/* What scrolls past the bars at the bottom melts away: a floating bar leaves the page showing round
+   and under it, which pulls the eye. Blur alone still shows moving shapes, so the page's own colour
+   comes in with it; the mask is what keeps the top edge from being a line. (Tried: a solid bar flat
+   against the edge. Clean, but a heavy black slab.) */
+.bar-fade{
+  position:fixed;left:0;right:0;bottom:0;z-index:49;pointer-events:none;
+  height:calc(var(--sab) + 126px);
+  background:linear-gradient(to top,var(--bg) 25%,color-mix(in srgb,var(--bg) 72%,transparent) 65%,transparent);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  -webkit-mask-image:linear-gradient(to top,#000 62%,transparent);mask-image:linear-gradient(to top,#000 62%,transparent);
+}
+/* tab bar: the design's floating black pill. The design had labels alone; five of them side by
    side don't fit a phone in any language ("Exercis…"), so each has a small icon above it. The app keeps its own five
    destinations (the design's four were Home/Train/History/Profile); Start stays in the
    middle as the one green word, orange with a live dot while a session is running. */
 :root[data-skin="peek"] #tabbar{
-  left:0;right:0;bottom:0;width:auto;transform:none;
-  height:var(--tabbar-h);padding:0 max(8px,calc((100% - 528px)/2)) calc(var(--tabbar-h) - 64px);
-  border:0;border-radius:0;box-shadow:none;align-items:center;gap:2px;
+  left:16px;right:16px;bottom:calc(var(--sab) + 18px);width:auto;transform:none;max-width:528px;margin:0 auto;
+  height:64px;padding:0 8px;border-radius:99px;border:0;align-items:center;gap:2px;
   background:var(--ink);backdrop-filter:none;-webkit-backdrop-filter:none;
 }
 :root[data-skin="peek"] #tabbar button{
@@ -1458,7 +1464,7 @@ button.pk-tile:active{background:var(--surface-2)}
 :root[data-skin="peek"] #tabbar button.start.rec{color:var(--orange)}
 /* a session is running: a live dot on the corner of the icon */
 :root[data-skin="peek"] #tabbar button.start.rec::before{content:'';position:absolute;top:6px;left:calc(50% + 11px);width:6px;height:6px;border-radius:50%;background:currentColor}
-:root[data-skin="peek"] #timer{bottom:calc(var(--tabbar-h) + 12px)}
+:root[data-skin="peek"] #timer{bottom:calc(var(--sab) + 94px)}
 
 /* D2 — active workout */
 .pk-wtop{padding:8px 0 0}
