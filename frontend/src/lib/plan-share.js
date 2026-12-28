@@ -283,7 +283,7 @@ export function planPrintHTML(S, owner) {
   ${weekHTML(S)}
   <h3 class="block">${esc(t('Routines'))}</h3>
   ${body}
-  <footer>${esc(t('Made with Peek'))} · open-gym-lac.vercel.app</footer>
+  <footer>${esc(t('Made with Peek'))} · peek-gym.vercel.app</footer>
 </div></body></html>`
 }
 

@@ -1,16 +1,16 @@
 <div align="center">
 
-<a href="https://open-gym-lac.vercel.app/demo"><img src="assets/readme/hero.png" alt="Peek: the gym tracker that tells you what to do next. Peek, a round black character with two tilted white eyes, looks out from behind a phone showing this week's suggestions." width="100%"></a>
+<a href="https://peek-gym.vercel.app/demo"><img src="assets/readme/hero.png" alt="Peek: the gym tracker that tells you what to do next. Peek, a round black character with two tilted white eyes, looks out from behind a phone showing this week's suggestions." width="100%"></a>
 
 <br><br>
 
-### [Try the live demo →](https://open-gym-lac.vercel.app/demo) &nbsp;&nbsp;·&nbsp;&nbsp; [Open the app](https://open-gym-lac.vercel.app)
+### [Try the live demo →](https://peek-gym.vercel.app/demo) &nbsp;&nbsp;·&nbsp;&nbsp; [Open the app](https://peek-gym.vercel.app)
 
 <sub>Free and open source. No ads, no tracking, no sign-up to try it.</sub>
 
 <br><br>
 
-[![Live demo](https://img.shields.io/badge/demo-live-1db36b?style=flat-square)](https://open-gym-lac.vercel.app/demo)
+[![Live demo](https://img.shields.io/badge/demo-live-1db36b?style=flat-square)](https://peek-gym.vercel.app/demo)
 [![CI](https://img.shields.io/github/actions/workflow/status/juan1232-cmyk/peek-app/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/juan1232-cmyk/peek-app/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-1db36b?style=flat-square)](LICENSE)
 ![PWA](https://img.shields.io/badge/PWA-installable-f1f0ec?style=flat-square)
@@ -21,7 +21,7 @@
 
 <br>
 
-<a href="https://open-gym-lac.vercel.app/demo?demo=busy"><img src="assets/readme/see-it-work.webp" alt="A clip of the app: Home says lifts are going up, Stats lists what's worth doing this week, and one tap adds a set to a stuck overhead press and leg curls to Friday's Legs." width="100%"></a>
+<a href="https://peek-gym.vercel.app/demo?demo=busy"><img src="assets/readme/see-it-work.webp" alt="A clip of the app: Home says lifts are going up, Stats lists what's worth doing this week, and one tap adds a set to a stuck overhead press and leg curls to Friday's Legs." width="100%"></a>
 
 ## Most gym apps are notebooks
 
@@ -85,12 +85,12 @@ and at the end of a workout, to point out what went up.
 
 ## Try it
 
-<a href="https://open-gym-lac.vercel.app/demo"><img src="assets/readme/demo.png" alt="Try it in your browser. Pick a lifter. No sign-up, nothing to install. Open the live demo." width="100%"></a>
+<a href="https://peek-gym.vercel.app/demo"><img src="assets/readme/demo.png" alt="Try it in your browser. Pick a lifter. No sign-up, nothing to install. Open the live demo." width="100%"></a>
 
-Or go straight to one lifter: [Progressing](https://open-gym-lac.vercel.app/demo?demo=progressing) · [Holding](https://open-gym-lac.vercel.app/demo?demo=holding) · [Slipping](https://open-gym-lac.vercel.app/demo?demo=slipping) · [Stalled](https://open-gym-lac.vercel.app/demo?demo=stalled) · [Away](https://open-gym-lac.vercel.app/demo?demo=away) · [Busy week](https://open-gym-lac.vercel.app/demo?demo=busy) · [Mid-workout](https://open-gym-lac.vercel.app/demo?demo=workout)
+Or go straight to one lifter: [Progressing](https://peek-gym.vercel.app/demo?demo=progressing) · [Holding](https://peek-gym.vercel.app/demo?demo=holding) · [Slipping](https://peek-gym.vercel.app/demo?demo=slipping) · [Stalled](https://peek-gym.vercel.app/demo?demo=stalled) · [Away](https://peek-gym.vercel.app/demo?demo=away) · [Busy week](https://peek-gym.vercel.app/demo?demo=busy) · [Mid-workout](https://peek-gym.vercel.app/demo?demo=workout)
 
 The demo's lifters are made up and live only in your browser. To start your own log, open
-[the app](https://open-gym-lac.vercel.app). It installs like any other: on iPhone, Safari → Share → Add to Home Screen; on
+[the app](https://peek-gym.vercel.app). It installs like any other: on iPhone, Safari → Share → Add to Home Screen; on
 Android, Chrome → ⋮ → Add to Home screen. If you sign in on a device that already holds workouts,
 the app asks which copy to keep instead of overwriting one.
 

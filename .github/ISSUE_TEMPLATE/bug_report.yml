@@ -14,7 +14,7 @@ body:
     attributes:
       label: Where are you using it?
       options:
-        - Hosted app (open-gym-lac.vercel.app)
+        - Hosted app (peek-gym.vercel.app)
         - Self-hosted (Node)
         - Self-hosted (Docker)
         - Live demo
