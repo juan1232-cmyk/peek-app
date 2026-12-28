@@ -47,7 +47,9 @@ preview URL, and the Vercel bot links it on the PR. Add `/device.html`
 to that URL for the phone view. The hosted demo has no `/api` and no dataset media, so it runs
 in guest mode with placeholder thumbnails — though the details sheet's poses ship with the
 build, so those show there too. It's built into the self-hosted image too, which
-does no harm. The Vercel project's Root Directory is `frontend`, so its config lives in
+does no harm. The live site is `peek-gym.vercel.app`. `open-gym-lac.vercel.app`, its first address, stays
+attached to the project and must not redirect: a guest's workouts live in localStorage, which
+belongs to the address they were logged on. The Vercel project's Root Directory is `frontend`, so its config lives in
 `frontend/vercel.json` with paths relative to that folder — a repo-root `vercel.json` with
 `cd frontend` commands is what broke the PR #21 preview (skipped, then failed). Its
 `ignoreCommand` looks over-built on purpose: it skips a build (exit 0) only when it can *prove*
