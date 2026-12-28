@@ -61,6 +61,11 @@ from a scratch folder (`SHARP_DIR=...`, see the file header) since the repo does
 The older Peek-looking-up-at-a-peak (dark / light / gray) is still drawn there, as artwork only.
 `website/` copies the PNGs from `frontend/public/` at deploy time.
 
+**So are the README's pictures.** `scripts/make-readme-images.mjs` draws `assets/readme/*`,
+`frontend/public/og.png` and `assets/social-preview.png` from the running app (demo lifters in
+iframes) and Peek's own rig. Rerun it when the app's look or Peek's faces change. No picture shows
+the site's address, so a new domain only means changing links.
+
 Full stack (needs Docker — not installed as of 2026-08-24):
 ```bash
 cp .env.example .env

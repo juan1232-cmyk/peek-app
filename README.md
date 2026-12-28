@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://open-gym-lac.vercel.app/demo"><img src="assets/readme/hero.png" alt="Peek: the gym tracker that tells you what to do next. Three phone screens show Peek's verdict on Home, this week's suggestions in Stats, and a rising bench press trend." width="100%"></a>
+<a href="https://open-gym-lac.vercel.app/demo"><img src="assets/readme/hero.png" alt="Peek: the gym tracker that tells you what to do next. Peek, a round black character with two tilted white eyes, looks out from behind a phone showing this week's suggestions." width="100%"></a>
 
 <br><br>
 
@@ -34,7 +34,7 @@ takes it back.
 
 <br>
 
-<img src="assets/readme/peek.png" alt="Meet Peek. Five verdicts, each with Peek's face and what it says: Progressing (lifts trending up), Holding (steady within about 1% over two weeks), Slipping (trending down), Stalled (lifts keep missing their targets) and Away (nothing logged for 10 days or more)." width="100%">
+<img src="assets/readme/peek.png" alt="Meet Peek. It reads your last four weeks and gives you one of five verdicts, each with its own face: Progressing, Holding, Slipping, Stalled and Away." width="100%">
 
 **Same log, same answer.** The verdict comes from the same trend line the exercise page draws, so
 Home and the chart never disagree. Peek only picks how to say it, and it has opinions. It also
@@ -43,7 +43,7 @@ and at the end of a workout, to point out what went up.
 
 <br>
 
-<img src="assets/readme/screens.png" alt="Four screens, four answers. Home: am I getting stronger? Stats: what should I change this week? Exercise: what weight do I try next? Workout: what did I lift last time?" width="100%">
+<img src="assets/readme/screens.png" alt="Four questions and the part of the app that answers each. Am I getting stronger? What do I change this week? What weight do I try next? What did I lift last time?" width="100%">
 
 ## What's inside
 
@@ -85,7 +85,7 @@ and at the end of a workout, to point out what went up.
 
 ## Try it
 
-<a href="https://open-gym-lac.vercel.app/demo"><img src="assets/readme/demo.png" alt="Try it in your browser. Pick a lifter with weeks of training already logged and see what Peek tells them. Open the live demo." width="100%"></a>
+<a href="https://open-gym-lac.vercel.app/demo"><img src="assets/readme/demo.png" alt="Try it in your browser. Pick a lifter. No sign-up, nothing to install. Open the live demo." width="100%"></a>
 
 Or go straight to one lifter: [Progressing](https://open-gym-lac.vercel.app/demo?demo=progressing) · [Holding](https://open-gym-lac.vercel.app/demo?demo=holding) · [Slipping](https://open-gym-lac.vercel.app/demo?demo=slipping) · [Stalled](https://open-gym-lac.vercel.app/demo?demo=stalled) · [Away](https://open-gym-lac.vercel.app/demo?demo=away) · [Busy week](https://open-gym-lac.vercel.app/demo?demo=busy) · [Mid-workout](https://open-gym-lac.vercel.app/demo?demo=workout)
 
